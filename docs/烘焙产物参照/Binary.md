@@ -54,7 +54,7 @@ entry[string_count]:
 - 字符串不要求 NUL 结尾。
 - 允许重复；烘焙时可选去重，去重顺序必须稳定（按首次使用顺序）。
 - `string_ref` 指向 entry 的起始偏移（即 `byte_length` 字段的偏移）。
-- 读取时校验 `string_ref + 4 + byte_length <= string_table_end`。
+- `string_ref` 是相对字符串表起始的偏移；先将 `0xFFFFFFFF` 作为 `null` 处理。对非空引用，先校验 `4 <= string_ref` 且 `(u64)string_ref + 4 <= string_table_size`，再读取长度并校验 `(u64)string_ref + 4 + byte_length <= string_table_size`。
 - 字符串表只存文本和业务 ID；UID 不进字符串表。
 
 ## 4. Global Section
@@ -235,8 +235,8 @@ entry[text_count]:
   3. `schema_version` 与运行时期望一致
   4. 所有 offset/size 在文件范围内
   5. `string_ref` 在字符串表范围内
-  6. `row_ptr` 单调不减，末项等于 `link_count`
-  7. `line_index`、`locale_index`、`character_index`、`entry_line_index` 在范围内
+  6. `row_ptr[0] == 0`，`row_ptr` 单调不减，末项等于 `link_count`
+  7. 每个 `col_idx` 值小于 `line_count`；`line_index`、`locale_index`、非空 `character_index`、`entry_line_index` 在范围内
   8. 同一 `line_texts` 的 `(line_index, locale_index)` 不重复
 - 任一失败直接抛错，不尝试修复。
 
