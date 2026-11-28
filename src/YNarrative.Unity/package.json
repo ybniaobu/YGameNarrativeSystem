@@ -5,8 +5,7 @@
 	"unity": "6000.6",
 	"description": "Unity runtime for YGame Narrative System",
 	"dependencies": {
-		"com.unity.test-framework": "1.6.0",
-		"com.ystudio.gameplay.narrative-system.core": "https://github.com/ybniaobu/YGameNarrativeSystem.git?path=src/YNarrative.Core"
+		"com.unity.test-framework": "1.6.0"
 	},
 	"author": {
 		"name": "NiaoBu",

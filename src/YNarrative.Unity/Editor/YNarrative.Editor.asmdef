@@ -3,7 +3,6 @@
     "rootNamespace": "YNarrative.Editor",
     "references": [
         "YNarrative",
-        "YNarrative.Core",
         "UnityEngine.UI",
         "UnityEditor.UI",
         "Unity.Timeline",
