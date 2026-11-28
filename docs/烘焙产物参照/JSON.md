@@ -1,141 +1,252 @@
 # JSON 产物
 
-| 文件 | 表 |
-|---|---|
-| `dialogue_global.json` | `chapters` `characters` `variables` `conditions` `effects` |
-| `{chapter_id}.json` | `nodes` `edges` `scenes` |
+| 文件 | 内容表 |
+| :--- | :--- |
+| `narrative.json` | `project` `chapters` `characters` `variables` `conditions` `effects` |
+| `{chapter_id}.json` | `lines` `line_links` `scenes` |
+
+JSON 是烘焙产物，不是编辑器工作库。字段以 [叙事数据结构.md](../叙事数据结构.md) 为准，编辑器内部字段默认不进入运行时，但有些字段会存在，方便运行时调试。
 
 ## 结构
 
-每张表一个对象，**键 = 主键**，值 = 该行去掉主键列后的字段。
+- 顶层是一个对象。
+- 每张表都是一个对象，**默认以 UID 的十进制字符串为键**。
+- 值中不再重复 UID 键，但保留业务 `id`，方便调试和日志。
 
-| 表 | 键 |
-|---|---|
-| `chapters` | `chapter_id` |
-| `characters` | `speaker_id` |
-| `variables` | `var_name` |
-| `conditions` | `condition_id` |
-| `effects` | `effect_id`（值是指令数组，一个 ID 多行） |
-| `nodes` | `node_id` |
-| `edges` | `from_node`（值是该节点的出边数组） |
-| `scenes` | `scene_id` |
+| 表 | 键 | 说明 |
+| :--- | :--- | :--- |
+| `chapters` | `uid` | 32 位 UID |
+| `characters` | `uid` | 32 位 UID |
+| `variables` | `var_name` | 文本主键 |
+| `conditions` | `condition_id` | 文本主键 |
+| `effects` | `id` | 指令组 ID；值是该组的指令数组 |
+| `lines` | `uid` | 64 位 UID |
+| `line_links` | `from_line` | 起始台词的 UID，值是出边数组 |
+| `scenes` | `uid` | 64 位 UID |
 
-## 字段
+> UID 在 JSON 中一律使用字符串，不要用 number，否则解析有风险，可能会丢失精度。
 
-| 表 | 除键外的字段 |
-|---|---|
-| `chapters` | `chapter_title` `entry_node` `next_chapter_id` `unlock_if` |
-| `characters` | `speaker_name` `portrait_default` |
-| `variables` | `type` `desc` |
-| `conditions` | `expr` `desc` |
-| `effects` | `seq` `op` `target` `value` |
-| `nodes` | `type` `speaker_id` `zh_cn` `en_us` `note` `pos_x` `pos_y` |
-| `edges` | `to_node` `seq` `once` `visible_if` `enabled_if` |
-| `scenes` | `entry_node` `bgm_default` |
+所有本地化字段统一为 `{locale_id: text}` 对象，默认语言也放在里面；默认语言由 `project.default_locale` 决定。
 
-## 转换
+## 值（除键外的字段）
 
-| CSV | JSON |
-|---|---|
-| 空单元格 / `NULL` | `null` |
-| `TRUE` / `FALSE` | `true` / `false` |
-| 整数列（`seq`、`pos_x`、`pos_y`） | number |
-| 空表 | `{}` |
+### project
 
-## dialogue_global.json
+| 字段 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `name` | string | 项目名称 |
+| `version` | string | 项目版本 |
+| `default_locale` | string | 默认语言，如 `zh_cn` |
+| `locale` | array | `{ "id": "zh_cn", "display_name": "简体中文" }` |
+| `output_format` | string | `json` / `sqlite` / `binary` |
+| `runtime_layout` | string | `adjacency` / `csr` |
+| `binary_layout` | string/null | `edge_set` / `csr`，仅 `binary` 有效 |
+
+### chapters
+
+| 字段 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `id` | string | 业务 ID，如 `ch01` |
+| `title` | object | 所有语言标题，含默认语言，如 `{"zh_cn":"第一章 雨夜","en_us":"Chapter 1"}` |
+
+### characters
+
+| 字段 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `id` | string | 业务 ID，如 `char_0001_lin` |
+| `name` | object | 所有语言显示名，含默认语言，如 `{"zh_cn":"琳","en_us":"Lin"}` |
+| `portrait` | string/null | 立绘资源地址 |
+| `color` | string/null | 名字颜色，如 `#E8A0A0` |
+
+### variables
+
+| 字段 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `type` | string | `int` / `bool` / `float` |
+| `default` | number/boolean/null | 与 `type` 对应的默认值 |
+
+### conditions
+
+| 字段 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `expr` | string | 受限 DSL 表达式 |
+
+### effects
+
+键是组 `id`，值是数组。每个元素：
+
+| 字段 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `uid` | string | 指令行 UID |
+| `seq` | number | 组内执行顺序，从 1 开始 |
+| `op` | string | `var_add` / `var_set` / `flag_set` / `item_add` / `item_remove` / `unlock` / `audio` / `custom` |
+| `target` | string/null | 变量名、道具 ID、音效名等 |
+| `value` | string/null | 操作值 |
+
+### scenes
+
+| 字段 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `id` | string | 场景业务 ID，如 `ch01_s0001` |
+| `entry_line` | string | 入口台词 UID |
+
+`scene_links` 是编辑器草图，不烘焙。
+
+### lines
+
+| 字段 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `id` | string | 业务 ID，如 `ch01_l000001` |
+| `display_type` | string | `common` / `option` / `stage` / `event`；`comment` 不烘焙 |
+| `flow_type` | string | `next` / `choice` / `random` / `end` |
+| `character_uid` | string/null | 引用 `characters` 的 UID；旁白为 `null` |
+| `once` | boolean | 是否只触发一次 |
+| `visible_if` | string/null | 条件 ID；只适用于 option |
+| `enabled_if` | string/null | 条件 ID；只适用于 option |
+| `texts` | object | 所有语言文本，含默认语言，如 `{"zh_cn":"你来了。","en_us":"You're here."}` |
+
+### line_links
+
+键是 `from_line` 的 UID，值是出边数组。每个元素：
+
+| 字段 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `uid` | string | 边 UID |
+| `to_line` | string | 目标台词 UID |
+| `seq` | number | 同一起点的显示顺序，从 1 开始 |
+  
+没有出边的节点不写键，运行时视为空数组。
+
+
+## 示例
+### narrative.json
 
 ```json
 {
+  "project": {
+    "name": "雨夜",
+    "version": "0.4.0",
+    "default_locale": "zh_cn",
+    "output_format": "json",
+    "runtime_layout": "adjacency",
+    "binary_layout": "edge_set",
+    "locale": [
+      { "id": "zh_cn", "display_name": "简体中文" },
+      { "id": "en_us", "display_name": "English" },
+      { "id": "ja_jp", "display_name": "日本語" }
+    ]
+  },
   "chapters": {
-    "ch01": {"chapter_title": "第一章 雨夜", "entry_node": "ch01_0001"}
+    "1001": {
+      "id": "ch01",
+      "title": {
+        "zh_cn": "第一章 雨夜",
+        "en_us": "Chapter 1: Rainy Night"
+      }
+    }
   },
   "characters": {
-    "spk_001_lin": {"speaker_name": "琳", "portrait_default": "lin_default"},
-    "spk_002_kai": {"speaker_name": "凯", "portrait_default": "kai_default"}
+    "2001": {
+      "id": "char_0001_lin",
+      "name": {
+        "zh_cn": "琳",
+        "en_us": "Lin",
+        "ja_jp": "リン"
+      },
+      "portrait": "portrait_lin",
+      "color": "#E8A0A0"
+    }
   },
   "variables": {},
-  "conditions": {},
-  "effects": {}
+  "conditions": {
+    "c_aff_lin_ge30": { "expr": "affection_lin >= 30" }
+  },
+  "effects": {
+    "fx_open_door": [
+      { "uid": "3001", "seq": 1, "op": "audio", "target": "sfx_door", "value": "1" }
+    ]
+  }
 }
 ```
 
 ## {chapter_id}.json
 
-`Sample/ch01`：32 节点 / 35 边 / 31 文案 / 2 片段。
-
 ```json
 {
-  "nodes": {
-    "ch01_0001": {"type": "narration", "speaker_id": null, "zh_cn": "雨下了一整夜。", "en_us": "It rained all night.", "note": "开场", "pos_x": 0, "pos_y": 0},
-    "ch01_0002": {"type": "narration", "speaker_id": null, "zh_cn": "你站在旧公寓门口，门牌上的漆已经剥落。", "en_us": "You stand at the door of the old apartment, the paint on the number plate long peeled away.", "note": null, "pos_x": 0, "pos_y": 100},
-    "ch01_0003": {"type": "line", "speaker_id": "spk_002_kai", "zh_cn": "你确定是这里？", "en_us": "You sure this is the place?", "note": null, "pos_x": 0, "pos_y": 200},
-    "ch01_0004": {"type": "line", "speaker_id": "spk_001_lin", "zh_cn": "（门内）谁？", "en_us": "(From inside) Who is it?", "note": null, "pos_x": 0, "pos_y": 300},
-    "ch01_0005": {"type": "choice", "speaker_id": null, "zh_cn": "你要怎么回答？", "en_us": "How do you answer?", "note": "回答方式", "pos_x": 0, "pos_y": 400},
-    "ch01_0006": {"type": "narration", "speaker_id": null, "zh_cn": "（敲门）", "en_us": "(Knock)", "note": "选项 A", "pos_x": 200, "pos_y": 500},
-    "ch01_0007": {"type": "narration", "speaker_id": null, "zh_cn": "（低声）是我。", "en_us": "(Quietly) It's me.", "note": "选项 B（只出现一次）", "pos_x": 400, "pos_y": 500},
-    "ch01_0008": {"type": "line", "speaker_id": "spk_001_lin", "zh_cn": "（门开了一条缝）……你终于来了。", "en_us": "(The door opens a crack) ...You finally came.", "note": null, "pos_x": 0, "pos_y": 600},
-    "ch01_0009": {"type": "line", "speaker_id": "spk_002_kai", "zh_cn": "我在楼下等你。", "en_us": "I'll wait downstairs.", "note": null, "pos_x": 0, "pos_y": 700},
-    "ch01_0010": {"type": "choice", "speaker_id": null, "zh_cn": "要不要让他一起进来？", "en_us": "Should we let him come in too?", "note": "要不要带凯进屋", "pos_x": 0, "pos_y": 800},
-    "ch01_0011": {"type": "narration", "speaker_id": null, "zh_cn": "（拉住他的袖子）", "en_us": "(Grab his sleeve)", "note": "选项 A", "pos_x": 200, "pos_y": 900},
-    "ch01_0012": {"type": "narration", "speaker_id": null, "zh_cn": "（让他留在楼下）", "en_us": "(Leave him downstairs)", "note": "选项 B", "pos_x": 400, "pos_y": 900},
-    "ch01_0013": {"type": "line", "speaker_id": "spk_001_lin", "zh_cn": "进来吧，两个都进来。", "en_us": "Come in. Both of you.", "note": null, "pos_x": 200, "pos_y": 1000},
-    "ch01_0014": {"type": "narration", "speaker_id": null, "zh_cn": "凯点点头，退进雨里。", "en_us": "Kai nods and steps back into the rain.", "note": null, "pos_x": 400, "pos_y": 1000},
-    "ch01_0015": {"type": "line", "speaker_id": "spk_001_lin", "zh_cn": "屋里很乱，别介意。", "en_us": "The place is a mess. Don't mind it.", "note": null, "pos_x": 0, "pos_y": 1100},
-    "ch01_0016": {"type": "narration", "speaker_id": null, "zh_cn": "你跟着她上了楼。", "en_us": "You follow her upstairs.", "note": null, "pos_x": 0, "pos_y": 1200},
-    "ch01_0017": {"type": "narration", "speaker_id": null, "zh_cn": "客厅里堆着没拆的纸箱。", "en_us": "Unopened boxes are piled in the living room.", "note": "第二场：屋内", "pos_x": 0, "pos_y": 1300},
-    "ch01_0018": {"type": "line", "speaker_id": "spk_001_lin", "zh_cn": "我搬来三个月了，一直没收拾。", "en_us": "I moved in three months ago and still haven't unpacked.", "note": null, "pos_x": 0, "pos_y": 1400},
-    "ch01_0019": {"type": "choice", "speaker_id": null, "zh_cn": "你想问什么？", "en_us": "What do you want to ask?", "note": "问什么", "pos_x": 0, "pos_y": 1500},
-    "ch01_0020": {"type": "narration", "speaker_id": null, "zh_cn": "（问起她为什么搬走）", "en_us": "(Ask why she moved away)", "note": "选项 A", "pos_x": 200, "pos_y": 1600},
-    "ch01_0021": {"type": "narration", "speaker_id": null, "zh_cn": "（什么都不问，帮她收拾）", "en_us": "(Ask nothing, help her tidy up)", "note": "选项 B", "pos_x": 400, "pos_y": 1600},
-    "ch01_0022": {"type": "line", "speaker_id": "spk_001_lin", "zh_cn": "我爸走后，这房子就空了。", "en_us": "After my dad passed, this place just sat empty.", "note": null, "pos_x": 200, "pos_y": 1700},
-    "ch01_0023": {"type": "line", "speaker_id": "spk_001_lin", "zh_cn": "我回来，是想把它卖掉。", "en_us": "I came back to sell it.", "note": null, "pos_x": 200, "pos_y": 1800},
-    "ch01_0024": {"type": "choice", "speaker_id": null, "zh_cn": "你怎么回应？", "en_us": "How do you respond?", "note": "怎么回应", "pos_x": 200, "pos_y": 1900},
-    "ch01_0025": {"type": "narration", "speaker_id": null, "zh_cn": "（说：别卖）", "en_us": "(Say: don't sell it)", "note": "选项 A", "pos_x": 100, "pos_y": 2000},
-    "ch01_0026": {"type": "narration", "speaker_id": null, "zh_cn": "（什么也没说）", "en_us": "(Say nothing)", "note": "选项 B", "pos_x": 300, "pos_y": 2000},
-    "ch01_0027": {"type": "line", "speaker_id": "spk_001_lin", "zh_cn": "（怔了一下）你说这话，算什么。", "en_us": "(Taken aback) What are you even saying?", "note": null, "pos_x": 100, "pos_y": 2100},
-    "ch01_0028": {"type": "narration", "speaker_id": null, "zh_cn": "雨声忽然大了。", "en_us": "The rain suddenly grows louder.", "note": null, "pos_x": 100, "pos_y": 2200},
-    "ch01_0029": {"type": "line", "speaker_id": "spk_001_lin", "zh_cn": "算了，先喝点热的吧。", "en_us": "Forget it. Let's have something hot first.", "note": null, "pos_x": 100, "pos_y": 2300},
-    "ch01_0030": {"type": "line", "speaker_id": "spk_001_lin", "zh_cn": "谢谢你还来。", "en_us": "Thank you for coming.", "note": null, "pos_x": 0, "pos_y": 2400},
-    "ch01_0031": {"type": "narration", "speaker_id": null, "zh_cn": "窗外，雨小了。", "en_us": "Outside, the rain has eased.", "note": null, "pos_x": 0, "pos_y": 2500},
-    "ch01_0032": {"type": "end", "speaker_id": null, "zh_cn": "雨停了。", "en_us": "The rain has stopped.", "note": "章末", "pos_x": 0, "pos_y": 2600}
-  },
-  "edges": {
-    "ch01_0001": [{"to_node": "ch01_0002", "seq": 0, "once": false}],
-    "ch01_0002": [{"to_node": "ch01_0003", "seq": 0, "once": false}],
-    "ch01_0003": [{"to_node": "ch01_0004", "seq": 0, "once": false}],
-    "ch01_0004": [{"to_node": "ch01_0005", "seq": 0, "once": false}],
-    "ch01_0005": [{"to_node": "ch01_0006", "seq": 0, "once": false}, {"to_node": "ch01_0007", "seq": 1, "once": true}],
-    "ch01_0006": [{"to_node": "ch01_0008", "seq": 0, "once": false}],
-    "ch01_0007": [{"to_node": "ch01_0008", "seq": 0, "once": false}],
-    "ch01_0008": [{"to_node": "ch01_0009", "seq": 0, "once": false}],
-    "ch01_0009": [{"to_node": "ch01_0010", "seq": 0, "once": false}],
-    "ch01_0010": [{"to_node": "ch01_0011", "seq": 0, "once": false}, {"to_node": "ch01_0012", "seq": 1, "once": false}],
-    "ch01_0011": [{"to_node": "ch01_0013", "seq": 0, "once": false}],
-    "ch01_0012": [{"to_node": "ch01_0014", "seq": 0, "once": false}],
-    "ch01_0013": [{"to_node": "ch01_0015", "seq": 0, "once": false}],
-    "ch01_0014": [{"to_node": "ch01_0015", "seq": 0, "once": false}],
-    "ch01_0015": [{"to_node": "ch01_0016", "seq": 0, "once": false}],
-    "ch01_0016": [{"to_node": "ch01_0017", "seq": 0, "once": false}],
-    "ch01_0017": [{"to_node": "ch01_0018", "seq": 0, "once": false}],
-    "ch01_0018": [{"to_node": "ch01_0019", "seq": 0, "once": false}],
-    "ch01_0019": [{"to_node": "ch01_0020", "seq": 0, "once": false}, {"to_node": "ch01_0021", "seq": 1, "once": false}],
-    "ch01_0020": [{"to_node": "ch01_0022", "seq": 0, "once": false}],
-    "ch01_0021": [{"to_node": "ch01_0030", "seq": 0, "once": false}],
-    "ch01_0022": [{"to_node": "ch01_0023", "seq": 0, "once": false}],
-    "ch01_0023": [{"to_node": "ch01_0024", "seq": 0, "once": false}],
-    "ch01_0024": [{"to_node": "ch01_0025", "seq": 0, "once": false}, {"to_node": "ch01_0026", "seq": 1, "once": false}],
-    "ch01_0025": [{"to_node": "ch01_0027", "seq": 0, "once": false}],
-    "ch01_0026": [{"to_node": "ch01_0029", "seq": 0, "once": false}],
-    "ch01_0027": [{"to_node": "ch01_0028", "seq": 0, "once": false}],
-    "ch01_0028": [{"to_node": "ch01_0029", "seq": 0, "once": false}],
-    "ch01_0029": [{"to_node": "ch01_0030", "seq": 0, "once": false}],
-    "ch01_0030": [{"to_node": "ch01_0031", "seq": 0, "once": false}],
-    "ch01_0031": [{"to_node": "ch01_0032", "seq": 0, "once": false}],
-    "ch01_0032": []
-  },
+  "chapter_uid": "1001",
+  "chapter_id": "ch01",
   "scenes": {
-    "ch01_s01": {"entry_node": "ch01_0001", "bgm_default": "bgm_rain"},
-    "ch01_s02": {"entry_node": "ch01_0017", "bgm_default": "bgm_room"}
+    "7001": {
+      "id": "ch01_s0001",
+      "entry_line": "5001"
+    }
+  },
+  "lines": {
+    "5001": {
+      "id": "ch01_l000001",
+      "display_type": "common",
+      "flow_type": "next",
+      "character_uid": null,
+      "once": false,
+      "visible_if": null,
+      "enabled_if": null,
+      "texts": {
+        "zh_cn": "雨下了一整夜。",
+        "en_us": "It rained all night."
+      }
+    },
+    "5002": {
+      "id": "ch01_l000002",
+      "display_type": "common",
+      "flow_type": "choice",
+      "character_uid": "2001",
+      "once": false,
+      "visible_if": null,
+      "enabled_if": null,
+      "texts": {
+        "zh_cn": "你来了。",
+        "en_us": "You're here.",
+        "ja_jp": "来たね。"
+      }
+    },
+    "5003": {
+      "id": "ch01_l000003",
+      "display_type": "option",
+      "flow_type": "next",
+      "character_uid": null,
+      "once": false,
+      "visible_if": "c_aff_lin_ge30",
+      "enabled_if": null,
+      "texts": {
+        "zh_cn": "我一直在等你。",
+        "en_us": "I've been waiting."
+      }
+    },
+    "5004": {
+      "id": "ch01_l000004",
+      "display_type": "common",
+      "flow_type": "end",
+      "character_uid": null,
+      "once": false,
+      "visible_if": null,
+      "enabled_if": null,
+      "texts": {
+        "zh_cn": "结束。",
+        "en_us": "The end."
+      }
+    }
+  },
+  "line_links": {
+    "5001": [
+      { "uid": "6001", "to_line": "5002", "seq": 1 }
+    ],
+    "5002": [
+      { "uid": "6002", "to_line": "5003", "seq": 1 },
+      { "uid": "6003", "to_line": "5004", "seq": 2 }
+    ],
+    "5003": [
+      { "uid": "6004", "to_line": "5004", "seq": 1 }
+    ]
   }
 }
 ```
