@@ -27,6 +27,8 @@ meta.csv
 lines.csv
 line_links.csv
 line_locale.csv
+scenes.csv
+scene_links.csv
 ```
 
 ## 期望结果
@@ -77,8 +79,9 @@ line_locale.csv
 | `lines.csv` | `id` 为空 |
 | `lines.csv` | `id` 重复：`ch01_l000001` |
 | `lines.csv` | `id` 前缀不是 `ch01`：`ch02_l000008` |
+| `lines.csv` | `scene_uid` 为空 |
 | `lines.csv` | `flow_type` 非法：`branch` |
-| `lines.csv` | `character_id` 不存在：`9999` |
+| `lines.csv` | `character_uid` 不存在：`9999` |
 | `lines.csv` | `option` 的 `default_text` 为空 |
 | `lines.csv` | `common` 的 `default_text` 为空 |
 | `lines.csv` | `end` 节点仍有出边：`5007` |
