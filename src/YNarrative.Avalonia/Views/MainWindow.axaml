@@ -1,0 +1,160 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:YNarrative.Avalonia.ViewModels"
+        xmlns:views="using:YNarrative.Avalonia.Views"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="1000"
+        x:Class="YNarrative.Avalonia.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Width="1600" Height="1000" 
+        MinWidth="800" MinHeight="500"
+        WindowStartupLocation="CenterScreen"
+        Icon="/Assets/avalonia-logo.ico"
+        Title="YNarrative Studio">
+
+    <Design.DataContext>
+        <!-- This only sets the DataContext for the previewer in an IDE,
+             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
+        <vm:MainViewModel />
+    </Design.DataContext>
+
+    <Grid RowDefinitions="Auto,*,Auto,Auto">
+
+        <!-- 顶部菜单 + Tab -->
+        <Border Grid.Row="0"
+                Background="#F3F3F4"
+                BorderBrush="#E2E2E4"
+                BorderThickness="0,0,0,1"
+                Padding="12,4">
+
+            <Grid ColumnDefinitions="Auto,*">
+
+                <Menu Grid.Column="0"
+                      Background="Transparent"
+                      VerticalAlignment="Center">
+                    <MenuItem Header="文件">
+                        <MenuItem Header="新建项目" 
+                                  Command="{Binding NewProjectCommand}" />
+                        <MenuItem Header="打开项目" 
+                                  Command="{Binding OpenProjectCommand}" />
+                        <MenuItem Header="导入 Excel / CSV" 
+                                  Command="{Binding ImportFilesCommand}" />
+                        <Separator />
+                        <MenuItem Header="关闭项目" 
+                                  Command="{Binding CloseProjectCommand}" 
+                                  IsEnabled="{Binding IsProjectOpen}" />
+                    </MenuItem>
+                    <MenuItem Header="编辑" />
+                    <MenuItem Header="视图" />
+                    <MenuItem Header="工具" />
+                    <MenuItem Header="帮助" />
+                </Menu>
+
+                <ListBox Grid.Column="1"
+                         Margin="16,0,0,0"
+                         Padding="0"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         ItemsSource="{Binding Tabs}"
+                         SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}"
+                         IsEnabled="{Binding IsProjectOpen}"
+                         HorizontalAlignment="Left">
+
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <TextBlock Text="{Binding}"
+                                       Margin="16,7"
+                                       FontSize="13" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+
+                </ListBox>
+
+            </Grid>
+
+        </Border>
+        
+        <!-- tab 页面内容 -->
+        <Grid Grid.Row="1">
+            
+            <Border IsVisible="{Binding !IsProjectOpen}"
+                    Background="#F7F7F8">
+                <views:StartView DataContext="{Binding Start}" />
+            </Border>
+
+            <Border IsVisible="{Binding IsProjectOpen}"
+                    Background="White">
+                <StackPanel HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="8">
+                    <TextBlock Text="{Binding CurrentTabTitle}"
+                               FontSize="24"
+                               FontWeight="SemiBold"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="页面内容稍后实现"
+                               FontSize="13"
+                               Foreground="#777777"
+                               HorizontalAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+        </Grid>
+        
+        <!-- 控制台 -->
+        <Border Grid.Row="2"
+                Height="120"
+                Background="#FAFAFA"
+                BorderBrush="#E2E2E4"
+                BorderThickness="0,1,0,0">
+            <Grid RowDefinitions="Auto,*">
+
+                <StackPanel Orientation="Horizontal"
+                            Margin="12,6"
+                            Spacing="16">
+                    <TextBlock Text="控制台" FontWeight="SemiBold" />
+                    <TextBlock Text="日志" Foreground="#777777" />
+                    <TextBlock Text="诊断" Foreground="#777777" />
+                </StackPanel>
+
+                <TextBlock Grid.Row="1"
+                           Margin="12,0"
+                           Text="[M0] 控制台占位"
+                           Foreground="#888888" />
+            </Grid>
+        </Border>
+        
+        <!-- 状态栏 -->
+        <Border Grid.Row="3"
+                Height="28"
+                Background="#F3F3F4"
+                BorderBrush="#E2E2E4"
+                BorderThickness="0,1,0,0">
+            <Grid ColumnDefinitions="*,Auto" Margin="12,0">
+
+                <TextBlock Text="{Binding StatusText}"
+                           VerticalAlignment="Center"
+                           Foreground="#555555" />
+
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="20"
+                            VerticalAlignment="Center">
+                    <TextBlock Text="{Binding MemoryText}"
+                               Foreground="#777777" />
+                    <TextBlock Text="{Binding VersionText}"
+                               Foreground="#777777" />
+                </StackPanel>
+
+            </Grid>
+        </Border>
+
+    </Grid>
+
+</Window>

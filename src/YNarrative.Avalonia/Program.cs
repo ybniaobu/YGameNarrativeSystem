@@ -1,17 +1,24 @@
+﻿using Avalonia;
 using System;
 
-namespace YNarrative.Avalonia
+namespace YNarrative.Avalonia;
+
+sealed class Program
 {
-    /// <summary>
-    /// YNarrative Avalonia 桌面编辑器的占位入口。
-    /// </summary>
-    internal static class Program
-    {
-        [STAThread]
-        public static void Main(string[] args)
-        {
-            // TODO: 启动 Avalonia 应用并装载叙事编辑器界面。
-            Console.WriteLine("YNarrative.Avalonia is under construction.");
-        }
-    }
+    // Initialization code. Don't use any Avalonia, third-party APIs or any
+    // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
+    // yet and stuff might break.
+    [STAThread]
+    public static void Main(string[] args) => BuildAvaloniaApp()
+        .StartWithClassicDesktopLifetime(args);
+
+    // Avalonia configuration, don't remove; also used by visual designer.
+    public static AppBuilder BuildAvaloniaApp()
+        => AppBuilder.Configure<App>()
+            .UsePlatformDetect()
+#if DEBUG
+            .WithDeveloperTools()
+#endif
+            .WithInterFont()
+            .LogToTrace();
 }
