@@ -2,38 +2,21 @@
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using YNarrative.Avalonia.Services;
 
 namespace YNarrative.Avalonia.ViewModels;
 
 public partial class StartViewModel : ViewModelBase
 {
-    public event Func<Task>? NewProjectRequested;
+    public ProjectViewModel Project { get; }
     
-    public event Func<Task>? OpenProjectRequested;
-    
-    public event Action? ImportRequested;
-    
-    [RelayCommand]
-    private async Task NewProject()
+    public StartViewModel() : this(new ProjectViewModel(new ProjectService(), null))
     {
-        if (NewProjectRequested is not null)
-        {
-            await NewProjectRequested.Invoke();
-        }
+        
     }
-    
-    [RelayCommand]
-    private async Task OpenProject()
+
+    public StartViewModel(ProjectViewModel project)
     {
-        if (OpenProjectRequested is not null)
-        {
-            await OpenProjectRequested.Invoke();
-        }
-    }
-    
-    [RelayCommand]
-    private void ImportFiles()
-    {
-        ImportRequested?.Invoke();
+        Project = project;
     }
 }

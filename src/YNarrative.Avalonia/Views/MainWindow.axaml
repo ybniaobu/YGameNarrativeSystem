@@ -35,15 +35,15 @@
                       VerticalAlignment="Center">
                     <MenuItem Header="文件">
                         <MenuItem Header="新建项目" 
-                                  Command="{Binding NewProjectCommand}" />
+                                  Command="{Binding Project.NewProjectCommand}" />
                         <MenuItem Header="打开项目" 
-                                  Command="{Binding OpenProjectCommand}" />
+                                  Command="{Binding Project.OpenProjectCommand}" />
                         <MenuItem Header="导入 Excel / CSV" 
-                                  Command="{Binding ImportFilesCommand}" />
+                                  Command="{Binding Project.ImportFilesCommand}" />
                         <Separator />
                         <MenuItem Header="关闭项目" 
-                                  Command="{Binding CloseProjectCommand}" 
-                                  IsEnabled="{Binding IsProjectOpen}" />
+                                  Command="{Binding Project.CloseProjectCommand}" 
+                                  IsEnabled="{Binding Project.IsProjectOpen}" />
                     </MenuItem>
                     <MenuItem Header="编辑" />
                     <MenuItem Header="视图" />
@@ -56,9 +56,9 @@
                          Padding="0"
                          Background="Transparent"
                          BorderThickness="0"
-                         ItemsSource="{Binding Tabs}"
-                         SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}"
-                         IsEnabled="{Binding IsProjectOpen}"
+                         ItemsSource="{Binding TabSelection.TabTitles}"
+                         SelectedIndex="{Binding TabSelection.SelectedTabIndex, Mode=TwoWay}"
+                         IsEnabled="{Binding Project.IsProjectOpen}"
                          HorizontalAlignment="Left">
 
                     <ListBox.ItemsPanel>
@@ -84,25 +84,34 @@
         <!-- tab 页面内容 -->
         <Grid Grid.Row="1">
             
-            <Border IsVisible="{Binding !IsProjectOpen}"
+            <Border IsVisible="{Binding !Project.IsProjectOpen}"
                     Background="#F7F7F8">
                 <views:StartView DataContext="{Binding Start}" />
             </Border>
 
-            <Border IsVisible="{Binding IsProjectOpen}"
+            <Border IsVisible="{Binding Project.IsProjectOpen}"
                     Background="White">
-                <StackPanel HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            Spacing="8">
-                    <TextBlock Text="{Binding CurrentTabTitle}"
-                               FontSize="24"
-                               FontWeight="SemiBold"
-                               HorizontalAlignment="Center" />
-                    <TextBlock Text="页面内容稍后实现"
-                               FontSize="13"
-                               Foreground="#777777"
-                               HorizontalAlignment="Center" />
-                </StackPanel>
+                <Grid>
+
+                    <Border IsVisible="{Binding TabSelection.IsProjectTabSelected}">
+                        <views:ProjectView DataContext="{Binding Project}" />
+                    </Border>
+
+                    <StackPanel IsVisible="{Binding !TabSelection.IsProjectTabSelected}"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Spacing="8">
+                        <TextBlock Text="{Binding TabSelection.CurrentTabTitle}"
+                                   FontSize="24"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock Text="页面内容稍后实现"
+                                   FontSize="13"
+                                   Foreground="#777777"
+                                   HorizontalAlignment="Center" />
+                    </StackPanel>
+
+                </Grid>
             </Border>
 
         </Grid>
@@ -113,21 +122,9 @@
                 Background="#FAFAFA"
                 BorderBrush="#E2E2E4"
                 BorderThickness="0,1,0,0">
-            <Grid RowDefinitions="Auto,*">
-
-                <StackPanel Orientation="Horizontal"
-                            Margin="12,6"
-                            Spacing="16">
-                    <TextBlock Text="控制台" FontWeight="SemiBold" />
-                    <TextBlock Text="日志" Foreground="#777777" />
-                    <TextBlock Text="诊断" Foreground="#777777" />
-                </StackPanel>
-
-                <TextBlock Grid.Row="1"
-                           Margin="12,0"
-                           Text="[M0] 控制台占位"
-                           Foreground="#888888" />
-            </Grid>
+            
+            <views:ConsoleView DataContext="{Binding Console}" />
+            
         </Border>
         
         <!-- 状态栏 -->
@@ -138,7 +135,7 @@
                 BorderThickness="0,1,0,0">
             <Grid ColumnDefinitions="*,Auto" Margin="12,0">
 
-                <TextBlock Text="{Binding StatusText}"
+                <TextBlock Text="{Binding Project.StatusText}"
                            VerticalAlignment="Center"
                            Foreground="#555555" />
 
@@ -146,9 +143,9 @@
                             Orientation="Horizontal"
                             Spacing="20"
                             VerticalAlignment="Center">
-                    <TextBlock Text="{Binding MemoryText}"
+                    <TextBlock Text="{Binding StatusBar.MemoryText}"
                                Foreground="#777777" />
-                    <TextBlock Text="{Binding VersionText}"
+                    <TextBlock Text="{Binding StatusBar.VersionText}"
                                Foreground="#777777" />
                 </StackPanel>
 

@@ -1,0 +1,273 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YNarrative.Avalonia.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="800"
+             x:Class="YNarrative.Avalonia.Views.ProjectView"
+             x:DataType="vm:ProjectViewModel">
+    
+ <Grid Background="White">
+        <ScrollViewer>
+            <Grid Margin="24">
+
+                <!-- 三栏 -->
+                <Grid ColumnDefinitions="2*,4.5*,4.5*"
+                      ColumnSpacing="16">
+
+                    <!-- 左栏：项目摘要 -->
+                    <Border Grid.Column="0"
+                            Padding="20"
+                            Background="#FAFAFA"
+                            BorderBrush="#E5E5E5"
+                            BorderThickness="1">
+
+                        <StackPanel Spacing="16">
+
+                            <TextBlock Text="项目摘要"
+                                       FontSize="16"
+                                       FontWeight="SemiBold" />
+
+                            <TextBlock Text="{Binding CurrentProject.Name}"
+                                       FontSize="22"
+                                       FontWeight="SemiBold"
+                                       TextWrapping="Wrap" />
+
+                            <Grid ColumnDefinitions="80,*"
+                                  RowDefinitions="Auto,Auto,Auto,Auto"
+                                  RowSpacing="10">
+
+                                <TextBlock Grid.Row="0"
+                                           Grid.Column="0"
+                                           Text="版本"
+                                           Foreground="#777777" />
+                                <TextBlock Grid.Row="0"
+                                           Grid.Column="1"
+                                           Text="{Binding CurrentProject.Version}" />
+
+                                <TextBlock Grid.Row="1"
+                                           Grid.Column="0"
+                                           Text="作者"
+                                           Foreground="#777777" />
+                                <TextBlock Grid.Row="1"
+                                           Grid.Column="1"
+                                           Text="{Binding CurrentProject.Author}" />
+
+                                <TextBlock Grid.Row="2"
+                                           Grid.Column="0"
+                                           Text="默认语言"
+                                           Foreground="#777777" />
+                                <TextBlock Grid.Row="2"
+                                           Grid.Column="1"
+                                           Text="{Binding SelectedLocale.DisplayName}" />
+
+                                <TextBlock Grid.Row="3"
+                                           Grid.Column="0"
+                                           Text="创建时间"
+                                           Foreground="#777777" />
+                                <TextBlock Grid.Row="3"
+                                           Grid.Column="1"
+                                           Text="{Binding CurrentProject.CreateTime}" />
+
+                            </Grid>
+
+                            <TextBlock Text="规模摘要将在后续实现。"
+                                       Foreground="#888888" />
+
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 中栏：项目设置 -->
+                    <Border Grid.Column="1"
+                            Padding="20"
+                            Background="#FAFAFA"
+                            BorderBrush="#E5E5E5"
+                            BorderThickness="1">
+
+                        <StackPanel Spacing="16">
+
+                            <TextBlock Text="项目设置"
+                                       FontSize="16"
+                                       FontWeight="SemiBold" />
+
+                            <Border Padding="20"
+                                    Background="White"
+                                    BorderBrush="#EEEEEE"
+                                    BorderThickness="1"
+                                    CornerRadius="4">
+
+                                <Grid ColumnDefinitions="120,*"
+                                      RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                                      RowSpacing="12">
+
+                                    <TextBlock Grid.Row="0"
+                                               Grid.Column="0"
+                                               Text="项目名称"
+                                               Foreground="#777777" />
+                                    <TextBox Grid.Row="0"
+                                             Grid.Column="1"
+                                             Text="{Binding EditName}"
+                                             Width="300"
+                                             HorizontalAlignment="Left" />
+
+                                    <TextBlock Grid.Row="1"
+                                               Grid.Column="0"
+                                               Text="作者"
+                                               Foreground="#777777" />
+                                    <TextBox Grid.Row="1"
+                                             Grid.Column="1"
+                                             Text="{Binding EditAuthor}"
+                                             Width="300"
+                                             HorizontalAlignment="Left" />
+
+                                    <TextBlock Grid.Row="2"
+                                               Grid.Column="0"
+                                               Text="版本"
+                                               Foreground="#777777" />
+                                    <TextBox Grid.Row="2"
+                                             Grid.Column="1"
+                                             Text="{Binding EditVersion}"
+                                             Width="300"
+                                             HorizontalAlignment="Left" />
+
+                                    <TextBlock Grid.Row="3"
+                                               Grid.Column="0"
+                                               Text="默认语言"
+                                               Foreground="#777777" />
+                                    <ComboBox Grid.Row="3"
+                                              Grid.Column="1"
+                                              ItemsSource="{Binding LocaleOptions}"
+                                              DisplayMemberBinding="{Binding DisplayName}"
+                                              SelectedItem="{Binding SelectedLocale, Mode=TwoWay}"
+                                              Width="200"
+                                              HorizontalAlignment="Left" />
+
+                                    <TextBlock Grid.Row="4"
+                                               Grid.Column="0"
+                                               Text="输出格式"
+                                               Foreground="#777777" />
+                                    <ComboBox Grid.Row="4"
+                                              Grid.Column="1"
+                                              ItemsSource="{Binding OutputFormatOptions}"
+                                              DisplayMemberBinding="{Binding DisplayName}"
+                                              SelectedItem="{Binding SelectedOutputFormat, Mode=TwoWay}"
+                                              Width="200"
+                                              HorizontalAlignment="Left" />
+
+                                    <TextBlock Grid.Row="5"
+                                               Grid.Column="0"
+                                               Text="运行时布局"
+                                               Foreground="#777777" />
+                                    <ComboBox Grid.Row="5"
+                                              Grid.Column="1"
+                                              ItemsSource="{Binding RuntimeLayoutOptions}"
+                                              DisplayMemberBinding="{Binding DisplayName}"
+                                              SelectedItem="{Binding SelectedRuntimeLayout, Mode=TwoWay}"
+                                              Width="200"
+                                              HorizontalAlignment="Left" />
+
+                                    <TextBlock Grid.Row="6"
+                                               Grid.Column="0"
+                                               Text="Binary 布局"
+                                               Foreground="#777777" />
+                                    <ComboBox Grid.Row="6"
+                                              Grid.Column="1"
+                                              ItemsSource="{Binding BinaryLayoutOptions}"
+                                              DisplayMemberBinding="{Binding DisplayName}"
+                                              SelectedItem="{Binding SelectedBinaryLayout, Mode=TwoWay}"
+                                              IsEnabled="{Binding IsBinaryLayoutEnabled}"
+                                              Width="200"
+                                              HorizontalAlignment="Left" />
+
+                                    <TextBlock Grid.Row="7"
+                                               Grid.Column="0"
+                                               Text="创建时间"
+                                               Foreground="#777777" />
+                                    <TextBlock Grid.Row="7"
+                                               Grid.Column="1"
+                                               Text="{Binding CurrentProject.CreateTime}" />
+
+                                    <TextBlock Grid.Row="8"
+                                               Grid.Column="0"
+                                               Text="项目目录"
+                                               Foreground="#777777" />
+                                    <TextBlock Grid.Row="8"
+                                               Grid.Column="1"
+                                               Text="{Binding CurrentProject.FolderPath}"
+                                               TextWrapping="Wrap" />
+
+                                    <TextBlock Grid.Row="9"
+                                               Grid.Column="0"
+                                               Text="数据库"
+                                               Foreground="#777777" />
+                                    <TextBlock Grid.Row="9"
+                                               Grid.Column="1"
+                                               Text="{Binding CurrentProject.DatabasePath}"
+                                               TextWrapping="Wrap" />
+
+                                </Grid>
+                            </Border>
+
+                            <!-- 项目简介 -->
+                            <Border Padding="20"
+                                    Background="White"
+                                    BorderBrush="#EEEEEE"
+                                    BorderThickness="1"
+                                    CornerRadius="4">
+
+                                <StackPanel Spacing="8">
+
+                                    <TextBlock Text="项目简介"
+                                               Foreground="#777777" />
+
+                                    <TextBox Text="{Binding EditDescription}"
+                                             AcceptsReturn="True"
+                                             TextWrapping="Wrap"
+                                             Height="100" />
+
+                                </StackPanel>
+                            </Border>
+
+                            <Button Content="保存设置"
+                                    Command="{Binding SaveProjectCommand}"
+                                    HorizontalAlignment="Left"
+                                    Padding="24,8" />
+
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 右栏：项目数据信息 -->
+                    <Border Grid.Column="2"
+                            Padding="20"
+                            Background="#FAFAFA"
+                            BorderBrush="#E5E5E5"
+                            BorderThickness="1">
+
+                        <StackPanel Spacing="16">
+
+                            <TextBlock Text="项目数据信息"
+                                       FontSize="16"
+                                       FontWeight="SemiBold" />
+
+                            <Border Padding="16"
+                                    Background="White"
+                                    BorderBrush="#EEEEEE"
+                                    BorderThickness="1"
+                                    CornerRadius="4">
+
+                                <TextBlock Text="数据统计将在后续实现。"
+                                           Foreground="#888888" />
+
+                            </Border>
+
+                        </StackPanel>
+                    </Border>
+
+                </Grid>
+
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+
+    
+</UserControl>

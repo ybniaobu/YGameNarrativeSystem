@@ -4,10 +4,6 @@
              xmlns:local="using:YNarrative.Avalonia"
              RequestedThemeVariant="Light">
 
-    <Application.DataTemplates>
-        <local:ViewLocator />
-    </Application.DataTemplates>
-
     <Application.Styles>
         <Fluent2Theme />
     </Application.Styles>

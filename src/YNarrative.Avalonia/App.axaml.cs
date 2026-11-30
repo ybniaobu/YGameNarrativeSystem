@@ -18,11 +18,12 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            
             MainWindow window = new();
+            
+            ProjectService projectService = new();
+            AvaloniaFolderPicker folderPicker = new(window);
 
-            MainViewModel viewModel = new(
-                new AvaloniaFolderPicker(window));
+            MainViewModel viewModel = new(projectService, folderPicker);
 
             window.DataContext = viewModel;
             desktop.MainWindow = window;
