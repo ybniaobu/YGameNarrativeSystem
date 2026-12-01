@@ -18,10 +18,14 @@ public partial class TabSelectionViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CurrentTabTitle))]
     [NotifyPropertyChangedFor(nameof(IsProjectTabSelected))]
+    [NotifyPropertyChangedFor(nameof(IsDataTableTabSelected))]
+    [NotifyPropertyChangedFor(nameof(IsPlaceholderTabSelected))]
     public partial int SelectedTabIndex { get; set; }
     
     public string CurrentTabTitle => SelectedTabIndex == -1 ? "项目" : TabTitles[SelectedTabIndex];
     
     public bool IsProjectTabSelected => SelectedTabIndex == 0;
+    public bool IsDataTableTabSelected => SelectedTabIndex == 1;
+    public bool IsPlaceholderTabSelected => SelectedTabIndex > 1;
     
 }

@@ -2,7 +2,7 @@
 
 namespace YNarrative.Avalonia.Models;
 
-public sealed record ProjectInfo
+public sealed record ProjectInfo // TODO: 还是想持久化，而不是频繁创建去改变值
 {
     public required string Name { get; init; }
 
@@ -21,10 +21,4 @@ public sealed record ProjectInfo
     public string? Description { get; init; }
 
     public required DateTimeOffset CreateTime { get; init; }
-    
-    
-
-    public required string FolderPath { get; init; }
-
-    public required string DatabasePath { get; init; }
 }

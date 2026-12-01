@@ -1,6 +1,6 @@
 ﻿namespace YNarrative.Avalonia.Models;
 
-public enum Locale
+public enum Locale // TODO: 放进 LocaleEnum.cs
 {
     ZhCn,
     ZhTw,
@@ -9,20 +9,20 @@ public enum Locale
     KoKr
 }
 
-public enum OutputFormat
+public enum OutputFormat // TODO: 放进 ProjectInfo
 {
     Json,
     Sqlite,
     Binary
 }
 
-public enum RuntimeLayout
+public enum RuntimeLayout // TODO: 放进 ProjectInfo
 {
     Adjacency,
     Csr
 }
 
-public enum BinaryLayout
+public enum BinaryLayout // TODO: 放进 ProjectInfo
 {
     EdgeSet,
     Csr

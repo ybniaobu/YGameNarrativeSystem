@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -10,8 +10,27 @@ namespace YNarrative.Avalonia.ViewModels;
 
 public partial class ProjectViewModel : ViewModelBase
 {
+    private readonly ProjectSession _projectSession;
+    
     private readonly ProjectService _projectService;
-    private readonly IFolderPicker? _folderPicker;
+    private readonly LogService _logService;
+    
+    public ProjectViewModel(
+        ProjectSession projectSession,
+        ProjectService projectService, 
+        LogService logService)
+    {
+        _projectSession = projectSession;
+        _projectService = projectService;
+        _logService = logService;
+        
+        _projectSession.CurrentProjectChanged += OnCurrentProjectChanged;
+        OnCurrentProjectChanged();
+    }
+    
+    // ================================================================================
+    // 选项
+    // ================================================================================
     
     public IReadOnlyList<EnumOption<Locale>> LocaleOptions { get; } =
     [
@@ -42,16 +61,6 @@ public partial class ProjectViewModel : ViewModelBase
     ];
     
     // ================================================================================
-    // 构造
-    // ================================================================================
-    
-    public ProjectViewModel(ProjectService projectService, IFolderPicker? folderPicker)
-    {
-        _projectService = projectService;
-        _folderPicker = folderPicker;
-    }
-    
-    // ================================================================================
     // 项目状态
     // ================================================================================
     
@@ -67,6 +76,9 @@ public partial class ProjectViewModel : ViewModelBase
     
     [ObservableProperty]
     public partial string CurrentProjectName { get; set; } = "未打开项目";
+    
+    [ObservableProperty]
+    public partial ProjectLocation? CurrentLocation { get; set; }
     
     [ObservableProperty]
     public partial string EditName { get; set; } = string.Empty;
@@ -104,67 +116,17 @@ public partial class ProjectViewModel : ViewModelBase
     // ================================================================================
     
     [RelayCommand]
-    private async Task NewProject()
-    {
-        if (_folderPicker is null)
-        {
-            StatusText = "当前无法打开文件夹选择器";
-            return;
-        }
-
-        string? folder = await _folderPicker.PickFolderAsync("选择新项目文件夹");
-
-        if (string.IsNullOrWhiteSpace(folder))
-        {
-            StatusText = "已取消新建项目";
-            return;
-        }
-
-        try
-        {
-            ProjectInfo project = _projectService.CreateProject(folder);
-            EnterEditor(project, "项目已创建");
-        }
-        catch (Exception e)
-        {
-            StatusText = $"创建失败：{e.Message}";
-        }
-    }
-    
-    [RelayCommand]
-    private async Task OpenProject()
-    {
-        if (_folderPicker is null)
-        {
-            StatusText = "当前无法打开文件夹选择器";
-            return;
-        }
-
-        string? folder = await _folderPicker.PickFolderAsync("选择项目文件夹");
-
-        if (string.IsNullOrWhiteSpace(folder))
-        {
-            StatusText = "已取消打开项目";
-            return;
-        }
-
-        try
-        {
-            ProjectInfo project = _projectService.OpenProject(folder);
-            EnterEditor(project, "项目已打开");
-        }
-        catch (Exception e)
-        {
-            StatusText = $"打开失败：{e.Message}";
-        }
-    }
-    
-    [RelayCommand]
     private void SaveProject()
     {
         if (CurrentProject is null)
         {
             StatusText = "没有打开项目";
+            return;
+        }
+        
+        if (CurrentLocation is null)
+        {
+            StatusText = "项目位置不存在";
             return;
         }
 
@@ -209,6 +171,9 @@ public partial class ProjectViewModel : ViewModelBase
             ProjectInfo updated = CurrentProject with
             {
                 Name = EditName.Trim(),
+                Author = string.IsNullOrWhiteSpace(EditAuthor)
+                    ? null
+                    : EditAuthor.Trim(),
                 Version = EditVersion.Trim(),
                 Description = string.IsNullOrWhiteSpace(EditDescription)
                     ? null
@@ -219,44 +184,50 @@ public partial class ProjectViewModel : ViewModelBase
                 BinaryLayout = SelectedBinaryLayout.Value
             };
 
-            _projectService.SaveProject(updated);
+            _projectService.SaveProject(updated, CurrentLocation);
 
             CurrentProject = updated;
             CurrentProjectName = updated.Name;
+            _projectSession.SetProject(new ProjectContext
+            {
+                Info = updated,
+                Location = CurrentLocation
+            });
             StatusText = "项目已保存";
+            _logService.Info($"项目已保存：{updated.Name}");
         }
         catch (Exception e)
         {
             StatusText = $"保存失败：{e.Message}";
+            _logService.Error($"保存失败：{e.Message}");
         }
     }
-    
-    [RelayCommand]
-    private void ImportFiles()
-    {
-        StatusText = "M0：导入 Excel / CSV 占位";
-    }
 
-    [RelayCommand]
-    private void CloseProject()
+    private void OnCurrentProjectChanged()
     {
-        IsProjectOpen = false;
-        CurrentProject = null;
-        CurrentProjectName = "未打开项目";
-        EditName = string.Empty;
-        EditAuthor = string.Empty;
-        EditVersion = string.Empty;
-        SelectedLocale = null;
-        SelectedOutputFormat = null;
-        SelectedRuntimeLayout = null;
-        SelectedBinaryLayout = null;
-        EditDescription = string.Empty;
-        StatusText = "未打开项目";
-    }
+        ProjectContext? context = _projectSession.CurrentContext;
 
-    private void EnterEditor(ProjectInfo project, string action)
-    {
+        if (context is null)
+        {
+            IsProjectOpen = false;
+            CurrentProject = null;
+            CurrentLocation = null;
+            CurrentProjectName = "未打开项目";
+            EditName = string.Empty;
+            EditAuthor = string.Empty;
+            EditVersion = string.Empty;
+            SelectedLocale = null;
+            SelectedOutputFormat = null;
+            SelectedRuntimeLayout = null;
+            SelectedBinaryLayout = null;
+            EditDescription = string.Empty;
+            StatusText = "未打开项目";
+            return;
+        }
+
+        ProjectInfo project = context.Info;
         CurrentProject = project;
+        CurrentLocation = context.Location;
         CurrentProjectName = project.Name;
         EditName = project.Name;
         EditAuthor = project.Author ?? string.Empty;
@@ -267,7 +238,7 @@ public partial class ProjectViewModel : ViewModelBase
         SelectedBinaryLayout = FindOption(BinaryLayoutOptions, project.BinaryLayout);
         EditDescription = project.Description ?? string.Empty;
         IsProjectOpen = true;
-        StatusText = $"{action}：{project.Name}";
+        StatusText = $"项目已打开：{project.Name}";
     }
     
     private static EnumOption<T>? FindOption<T>(

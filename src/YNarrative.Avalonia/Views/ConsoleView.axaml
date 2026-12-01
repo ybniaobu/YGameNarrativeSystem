@@ -58,10 +58,36 @@
 
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="models:ConsoleEntry">
-                            <TextBlock Text="{Binding Message}"
-                                       FontFamily="Consolas"
-                                       FontSize="12"
-                                       Foreground="#555555" />
+                            <Grid ColumnDefinitions="80,70,*"
+                                  Margin="0,2"
+                                  VerticalAlignment="Top">
+
+                                <TextBlock Grid.Column="0"
+                                           Text="{Binding Time, StringFormat='{}{0:HH:mm:ss}'}"
+                                           FontFamily="Consolas"
+                                           FontSize="12"
+                                           LineHeight="16"
+                                           VerticalAlignment="Top"
+                                           Foreground="#888888" />
+
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding Level}"
+                                           FontFamily="Consolas"
+                                           FontSize="12"
+                                           LineHeight="16"
+                                           VerticalAlignment="Top"
+                                           Foreground="#777777" />
+
+                                <TextBlock Grid.Column="2"
+                                           Text="{Binding Message}"
+                                           FontFamily="Consolas"
+                                           FontSize="12"
+                                           LineHeight="16"
+                                           VerticalAlignment="Top"
+                                           Foreground="#444444"
+                                           TextWrapping="Wrap" />
+
+                            </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
 

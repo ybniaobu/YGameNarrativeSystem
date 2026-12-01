@@ -97,7 +97,7 @@
                                     CornerRadius="4">
 
                                 <Grid ColumnDefinitions="120,*"
-                                      RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                                      RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                                       RowSpacing="12">
 
                                     <TextBlock Grid.Row="0"
@@ -178,54 +178,19 @@
                                               IsEnabled="{Binding IsBinaryLayoutEnabled}"
                                               Width="200"
                                               HorizontalAlignment="Left" />
-
+                                    
                                     <TextBlock Grid.Row="7"
                                                Grid.Column="0"
-                                               Text="创建时间"
+                                               Text="项目简介"
                                                Foreground="#777777" />
-                                    <TextBlock Grid.Row="7"
-                                               Grid.Column="1"
-                                               Text="{Binding CurrentProject.CreateTime}" />
-
-                                    <TextBlock Grid.Row="8"
-                                               Grid.Column="0"
-                                               Text="项目目录"
-                                               Foreground="#777777" />
-                                    <TextBlock Grid.Row="8"
-                                               Grid.Column="1"
-                                               Text="{Binding CurrentProject.FolderPath}"
-                                               TextWrapping="Wrap" />
-
-                                    <TextBlock Grid.Row="9"
-                                               Grid.Column="0"
-                                               Text="数据库"
-                                               Foreground="#777777" />
-                                    <TextBlock Grid.Row="9"
-                                               Grid.Column="1"
-                                               Text="{Binding CurrentProject.DatabasePath}"
-                                               TextWrapping="Wrap" />
-
-                                </Grid>
-                            </Border>
-
-                            <!-- 项目简介 -->
-                            <Border Padding="20"
-                                    Background="White"
-                                    BorderBrush="#EEEEEE"
-                                    BorderThickness="1"
-                                    CornerRadius="4">
-
-                                <StackPanel Spacing="8">
-
-                                    <TextBlock Text="项目简介"
-                                               Foreground="#777777" />
-
-                                    <TextBox Text="{Binding EditDescription}"
+                                    <TextBox Grid.Row="7"
+                                             Grid.Column="1"
+                                             Text="{Binding EditDescription}"
                                              AcceptsReturn="True"
                                              TextWrapping="Wrap"
                                              Height="100" />
 
-                                </StackPanel>
+                                </Grid>
                             </Border>
 
                             <Button Content="保存设置"

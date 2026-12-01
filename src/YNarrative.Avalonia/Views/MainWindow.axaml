@@ -19,7 +19,13 @@
         <vm:MainViewModel />
     </Design.DataContext>
 
-    <Grid RowDefinitions="Auto,*,Auto,Auto">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="200" />
+            <RowDefinition Height="220" MinHeight="120" />
+            <RowDefinition Height="28" />
+        </Grid.RowDefinitions>
 
         <!-- 顶部菜单 + Tab -->
         <Border Grid.Row="0"
@@ -35,14 +41,12 @@
                       VerticalAlignment="Center">
                     <MenuItem Header="文件">
                         <MenuItem Header="新建项目" 
-                                  Command="{Binding Project.NewProjectCommand}" />
+                                  Command="{Binding Commands.NewProjectCommand}" />
                         <MenuItem Header="打开项目" 
-                                  Command="{Binding Project.OpenProjectCommand}" />
-                        <MenuItem Header="导入 Excel / CSV" 
-                                  Command="{Binding Project.ImportFilesCommand}" />
+                                  Command="{Binding Commands.OpenProjectCommand}" />
                         <Separator />
                         <MenuItem Header="关闭项目" 
-                                  Command="{Binding Project.CloseProjectCommand}" 
+                                  Command="{Binding Commands.CloseProjectCommand}" 
                                   IsEnabled="{Binding Project.IsProjectOpen}" />
                     </MenuItem>
                     <MenuItem Header="编辑" />
@@ -96,8 +100,12 @@
                     <Border IsVisible="{Binding TabSelection.IsProjectTabSelected}">
                         <views:ProjectView DataContext="{Binding Project}" />
                     </Border>
+                    
+                    <Border IsVisible="{Binding TabSelection.IsDataTableTabSelected}">
+                        <views:DataTableView DataContext="{Binding DataTable}" />
+                    </Border>
 
-                    <StackPanel IsVisible="{Binding !TabSelection.IsProjectTabSelected}"
+                    <StackPanel IsVisible="{Binding TabSelection.IsPlaceholderTabSelected}"
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Center"
                                 Spacing="8">
@@ -117,8 +125,18 @@
         </Grid>
         
         <!-- 控制台 -->
+        
+        <GridSplitter Grid.Row="2"
+                      ResizeDirection="Rows"
+                      ResizeBehavior="PreviousAndCurrent"
+                      Background="Transparent"
+                      Height="6"
+                      VerticalAlignment="Top"
+                      HorizontalAlignment="Stretch"
+                      Cursor="SizeNorthSouth"
+                      ZIndex="1" />
+        
         <Border Grid.Row="2"
-                Height="120"
                 Background="#FAFAFA"
                 BorderBrush="#E2E2E4"
                 BorderThickness="0,1,0,0">

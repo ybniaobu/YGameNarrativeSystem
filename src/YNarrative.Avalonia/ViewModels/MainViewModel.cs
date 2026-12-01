@@ -1,9 +1,5 @@
-using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using YNarrative.Avalonia.Models;
+using YNarrative.Avalonia.Commands;
+using YNarrative.Avalonia.Data;
 using YNarrative.Avalonia.Services;
 
 namespace YNarrative.Avalonia.ViewModels;
@@ -14,8 +10,7 @@ public partial class MainViewModel : ViewModelBase
     // 子 ViewModel
     // ================================================================================
     
-    public ProjectViewModel Project { get; }
-    
+    public ProjectCommands Commands { get; }
     
     public TabSelectionViewModel TabSelection { get; }
     
@@ -25,23 +20,42 @@ public partial class MainViewModel : ViewModelBase
     
     public StartViewModel Start { get; }
     
+    public ProjectViewModel Project { get; }
+    public DataTableViewModel DataTable { get; }
+    
     
     // ================================================================================
     // 构造
     // ================================================================================
     
-    public MainViewModel() : this(new ProjectService(), null) { }
-
-    public MainViewModel(ProjectService projectService, IFolderPicker? folderPicker)
+    public MainViewModel() : this(
+        null, 
+        new ProjectSession(), 
+        new ProjectService(new SqliteConnectionManager(), new ProjectRepository()), 
+        new ChapterService(new SqliteConnectionManager(), new ChapterRepository(), new ProjectSession()), 
+        new LogService())
     {
-        Project = new ProjectViewModel(projectService, folderPicker);
+    }
+
+    public MainViewModel(
+        IFilePicker? filePicker,
+        ProjectSession projectSession,
+        ProjectService projectService, 
+        ChapterService chapterService, 
+        LogService logService
+        )
+    {
+        Commands = new ProjectCommands(filePicker, projectSession, projectService, logService);
+            
+        Project = new ProjectViewModel(projectSession, projectService, logService);
+        DataTable = new DataTableViewModel();
         
         TabSelection = new TabSelectionViewModel();
         
-        Console = new ConsoleViewModel();
+        Console = new ConsoleViewModel(logService);
         StatusBar = new StatusBarViewModel();
         
         
-        Start = new StartViewModel(Project);
+        Start = new StartViewModel(Commands); // TODO: 改为不依赖 ProjectViewModel
     }
 }

@@ -1,22 +1,25 @@
-﻿using System;
-using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
+﻿using YNarrative.Avalonia.Commands;
+using YNarrative.Avalonia.Data;
 using YNarrative.Avalonia.Services;
 
 namespace YNarrative.Avalonia.ViewModels;
 
 public partial class StartViewModel : ViewModelBase
 {
-    public ProjectViewModel Project { get; }
+    public ProjectCommands Commands { get; }
     
-    public StartViewModel() : this(new ProjectViewModel(new ProjectService(), null))
+    public StartViewModel() : this(
+        new ProjectCommands(
+            null,
+            new ProjectSession(),
+            new ProjectService(new SqliteConnectionManager(), new ProjectRepository()), 
+            new LogService()))
     {
         
     }
 
-    public StartViewModel(ProjectViewModel project)
+    public StartViewModel(ProjectCommands commands)
     {
-        Project = project;
+        Commands = commands;
     }
 }
