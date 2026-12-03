@@ -1,0 +1,169 @@
+﻿using System;
+using System.IO;
+using System.Runtime.CompilerServices;
+using Microsoft.Data.Sqlite;
+
+namespace YNarrative.Avalonia.Data;
+
+/// <summary>
+/// 项目数据库工厂类，用于创建和管理 SQLite 数据库连接
+/// </summary>
+public sealed class ProjectDbFactory
+{
+    private string? _projectDbPath;
+    
+    /// <summary>
+    /// 设置项目数据库路径
+    /// </summary>
+    /// <param name="dbPath">数据库路径</param>
+    public void SetProjectDbPath(string? dbPath)
+    {
+        _projectDbPath = dbPath;
+    }
+    
+    /// <summary>
+    /// 打开 SQLite 数据库连接
+    /// </summary>
+    /// <param name="mode">打开模式</param>
+    /// <returns>SQLite 连接对象</returns>
+    /// <exception cref="InvalidOperationException">没有打开过项目数据库路径</exception>
+    public SqliteConnection OpenConnection(SqliteOpenMode mode)
+    {
+        if (string.IsNullOrWhiteSpace(_projectDbPath))
+        {
+            throw new InvalidOperationException("没有打开项目。");
+        }
+        
+        return InternalOpenConnection(_projectDbPath, mode);
+    }
+    
+    /// <summary>
+    /// 打开 SQLite 数据库连接
+    /// </summary>
+    /// <param name="dbPath">数据库路径</param>
+    /// <param name="mode">打开模式</param>
+    /// <returns>SQLite 连接对象</returns>
+    /// <exception cref="ArgumentException">数据库路径不能为空</exception>
+    public SqliteConnection OpenConnection(string? dbPath, SqliteOpenMode mode)
+    {
+        if (string.IsNullOrWhiteSpace(dbPath))
+        {
+            throw new ArgumentException("数据库路径不能为空。", nameof(dbPath));
+        }
+        
+        return InternalOpenConnection(dbPath, mode);
+    }
+    
+    /// <summary>
+    /// 内部方法：打开 SQLite 数据库连接
+    /// </summary>
+    /// <param name="dbPath">数据库路径</param>
+    /// <param name="mode">打开模式</param>
+    /// <returns>SQLite 连接对象</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private SqliteConnection InternalOpenConnection(string dbPath, SqliteOpenMode mode)
+    {
+        SqliteConnectionStringBuilder builder = new()
+        {
+            DataSource = dbPath,
+            Mode = mode
+        };
+
+        SqliteConnection connection = new(builder.ToString());
+        connection.Open();
+        ApplyPragmas(connection);
+        return connection;
+    }
+    
+    /// <summary>
+    /// 应用 SQLite PRAGMA 设置以优化数据库性能和行为
+    /// <br/> 1. 启用外键约束
+    /// <br/> 2. 设置锁冲突等待超时为 5 秒
+    /// <br/> 3. 设置缓存大小为 32MB
+    /// <br/> 4. 设置内存映射大小为 256MB
+    /// </summary>
+    /// <param name="connection">SQLite 连接对象</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void ApplyPragmas(SqliteConnection connection)
+    {
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText =
+            """
+            PRAGMA foreign_keys = ON;
+            PRAGMA busy_timeout = 5000;
+            PRAGMA cache_size = -32000;
+            PRAGMA mmap_size = 268435456;
+            """;
+        command.ExecuteNonQuery();
+    }
+    
+    /// <summary>
+    /// 创建新项目数据库模式对象
+    /// </summary>
+    /// <param name="connection">SQLite 连接对象</param>
+    public void CreateSchema(SqliteConnection connection)
+    {
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText =
+            """
+            PRAGMA journal_mode = WAL;
+            PRAGMA application_id = 0x59474E45; -- "YGNE"，用来识别这是叙事编辑器工作库
+
+            CREATE TABLE IF NOT EXISTS project (
+                id              INTEGER PRIMARY KEY CHECK (id = 1),
+                name            TEXT NOT NULL,
+                author          TEXT NOT NULL,
+                version         TEXT NOT NULL DEFAULT '0.0.0',
+                default_locale  TEXT NOT NULL,
+                output_format   TEXT NOT NULL CHECK (output_format IN ('json', 'sqlite', 'binary')),
+                runtime_layout  TEXT NOT NULL CHECK (runtime_layout IN ('adjacency', 'csr')),
+                binary_layout   TEXT NOT NULL CHECK (binary_layout IN ('edge_set', 'csr')),
+                description     TEXT NOT NULL,
+                create_time     TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS chapters (
+                uid           INTEGER PRIMARY KEY,
+                id            TEXT NOT NULL UNIQUE,
+                title         TEXT NOT NULL,
+                title_locale  TEXT NOT NULL DEFAULT '{}',
+                description   TEXT,
+                note          TEXT,
+                status        TEXT NOT NULL DEFAULT 'draft',
+                updated_at    TEXT NOT NULL
+            );
+            """;
+
+        command.ExecuteNonQuery();
+    }
+    
+    /// <summary>
+    /// 验证数据库是否为项目数据库
+    /// </summary>
+    /// <param name="connection">SQLite 连接对象</param>
+    /// <exception cref="InvalidOperationException">非项目数据库</exception>
+    public void ValidateDb(SqliteConnection connection)
+    {
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "PRAGMA application_id;";
+
+        object? result = command.ExecuteScalar();
+        if (result is not long applicationId || applicationId != 0x59474E45)
+        {
+            throw new InvalidOperationException("非项目数据库。");
+        }
+    }
+    
+    /// <summary>
+    /// 删除项目数据库文件及相关的 WAL、SHM、journal 文件
+    /// </summary>
+    /// <param name="dbPath">数据库文件路径</param>
+    public void DeleteDbFiles(string dbPath)
+    {
+        SqliteConnection.ClearAllPools(); // 清除连接池，确保没有连接占用数据库文件
+        File.Delete(dbPath);
+        File.Delete($"{dbPath}-wal");
+        File.Delete($"{dbPath}-shm");
+        File.Delete($"{dbPath}-journal");
+    }
+}

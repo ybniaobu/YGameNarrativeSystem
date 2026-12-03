@@ -5,19 +5,12 @@ namespace YNarrative.Avalonia.Services;
 
 public sealed class ProjectSession
 {
-    public ProjectContext? CurrentContext { get; private set; }
+    public ProjectContext ProjectContext { get; } = new();
+    public EditorContext EditorContext { get; } = new();
+    
+    
+    
+    public ProjectInfo ProjectInfo => ProjectContext.ProjectInfo;
 
-    public ProjectInfo? CurrentProject => CurrentContext?.Info;
-
-    public ProjectLocation? CurrentLocation => CurrentContext?.Location;
-
-    public string? DatabasePath => CurrentContext?.Location.DatabasePath;
-
-    public event Action? CurrentProjectChanged;
-
-    public void SetProject(ProjectContext? context)
-    {
-        CurrentContext = context;
-        CurrentProjectChanged?.Invoke();
-    }
+    public EditorMetaInfo EditorMetaInfo => EditorContext.EditorMetaInfo;
 }

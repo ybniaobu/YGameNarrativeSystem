@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using YNarrative.Avalonia.Commands;
 using YNarrative.Avalonia.Data;
 using YNarrative.Avalonia.Services;
 using YNarrative.Avalonia.ViewModels;
@@ -22,19 +23,34 @@ public partial class App : Application
             MainWindow window = new();
             AvaloniaFilePicker filePicker = new(window);
             
+            ProjectStorage projectStorage = new();
             ProjectSession projectSession = new();
             
-            SqliteConnectionManager connectionManager = new();
-            ProjectRepository projectRepository = new();
-            ChapterRepository chapterRepository = new();
-            
-            ProjectService projectService = new(connectionManager, projectRepository);
-            ChapterService chapterService = new(connectionManager, chapterRepository, projectSession);
+            ProjectService projectService = new(projectStorage, projectSession);
+            ChapterService chapterService = new(projectStorage);
             
             LogService logService = new();
+            
+            ProjectCommands projectCommands = new(filePicker, projectService, logService);
+            
+            TabSelectionViewModel tabSelection = new();
+            ConsoleViewModel console = new(logService);
+            StatusBarViewModel statusBar = new();
+            
+            StartViewModel start = new(projectSession, projectCommands);
+            ProjectViewModel project = new(projectSession, projectService, logService);
+            DataTableViewModel dataTable = new(chapterService);
 
-            MainViewModel viewModel = new(filePicker, projectSession, projectService, chapterService, logService);
-
+            MainViewModel viewModel = new(
+                projectCommands,
+                tabSelection,
+                console,
+                statusBar,
+                start,
+                project,
+                dataTable
+            );
+            
             window.DataContext = viewModel;
             desktop.MainWindow = window;
         }

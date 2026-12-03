@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.IO;
 using Microsoft.Data.Sqlite;
 using YNarrative.Avalonia.Data;
@@ -9,117 +8,95 @@ namespace YNarrative.Avalonia.Services;
 
 public sealed class ProjectService
 {
-    private const string DatabaseFileName = "narrative_editor.sqlite";
+    private readonly ProjectDbFactory _dbFactory;
     
-    private readonly SqliteConnectionManager _connectionManager;
-    private readonly ProjectRepository _projectRepository;
+    private readonly ProjectRepository _repository;
     
-    public ProjectService(SqliteConnectionManager connectionManager, ProjectRepository projectRepository)
+    private readonly ProjectInfo _projectInfo;
+    private readonly EditorMetaInfo _editorMetaInfo;
+    
+    public ProjectService(
+        ProjectStorage projectStorage,
+        ProjectSession projectSession)
     {
-        _connectionManager = connectionManager;
-        _projectRepository = projectRepository;
+        _dbFactory = projectStorage.DbFactory;
+        
+        _repository = projectStorage.ProjectRepository;
+        
+        _projectInfo = projectSession.ProjectContext.ProjectInfo;
+        _editorMetaInfo = projectSession.EditorContext.EditorMetaInfo;
     }
     
-    public ProjectContext CreateProject(string? folderPath)
+    /// <summary>
+    /// 创建新项目
+    /// </summary>
+    /// <param name="dbPath">项目数据库路径</param>
+    public void CreateProject(string dbPath)
     {
-        if (string.IsNullOrWhiteSpace(folderPath))
+        // 如果数据库文件已存在，则删除它及相关的 WAL、SHM、journal 文件
+        if (File.Exists(dbPath))
         {
-            throw new ArgumentException("项目目录不能为空。", nameof(folderPath));
+            _dbFactory.DeleteDbFiles(dbPath);
         }
 
-        string fullFolderPath = Path.GetFullPath(folderPath);
-        string databasePath = Path.Combine(fullFolderPath, DatabaseFileName);
-
-        if (File.Exists(databasePath))
-        {
-            throw new InvalidOperationException($"项目已存在：{databasePath}");
-        }
+        // 创建数据库文件并初始化模式对象
+        using SqliteConnection connection = _dbFactory.OpenConnection(dbPath, SqliteOpenMode.ReadWriteCreate);
+        _dbFactory.SetProjectDbPath(dbPath);
+        _dbFactory.CreateSchema(connection);
         
-        ProjectInfo project = new() // TODO: 默认值写在 ProjectInfo 里
-        {
-            Name = "未命名项目",
-            Author = null,
-            Version = "0.1.0",
-            DefaultLocale = Locale.ZhCn,
-            OutputFormat = OutputFormat.Json,
-            RuntimeLayout = RuntimeLayout.Adjacency,
-            BinaryLayout = BinaryLayout.EdgeSet,
-            Description = null,
-            CreateTime = DateTimeOffset.UtcNow,
-        };
+        // 设置项目数据
+        _projectInfo.Reset();
+        _repository.Initialize(connection, _projectInfo);
         
-        ProjectLocation location = new()
-        {
-            FolderPath = fullFolderPath,
-            DatabasePath = databasePath
-        };
-
-        using SqliteConnection connection = _connectionManager.Open(databasePath, SqliteOpenMode.ReadWriteCreate);
-        DatabaseSchema.Initialize(connection);
-        _projectRepository.Insert(connection, project);
-
-        return new ProjectContext
-        {
-            Info = project,
-            Location = location
-        };
+        _editorMetaInfo.Clear();
+        _editorMetaInfo.DatabasePath = dbPath;
+        
+        _editorMetaInfo.NotifyProjectStateChanged();
+        _projectInfo.NotifyChanged();
     }
 
-    public ProjectContext OpenProject(string? databasePath)
+    /// <summary>
+    /// 打开现有项目
+    /// </summary>
+    /// <param name="dbPath">项目数据库路径</param>
+    /// <exception cref="InvalidOperationException">非项目数据库或项目数据库缺少 project 记录</exception>
+    public void OpenProject(string dbPath)
     {
-        if (string.IsNullOrWhiteSpace(databasePath))
-        {
-            throw new ArgumentException(
-                "数据库路径不能为空。",
-                nameof(databasePath));
-        }
-
-        string fullDatabasePath = Path.GetFullPath(databasePath);
-
-        string? fullFolderPath = Path.GetDirectoryName(fullDatabasePath);
-
-        if (string.IsNullOrWhiteSpace(fullFolderPath))
-        {
-            throw new InvalidOperationException("无法确定项目目录。");
-        }
-
-        if (!File.Exists(fullDatabasePath))
-        {
-            throw new FileNotFoundException(
-                "找不到项目数据库。",
-                fullDatabasePath);
-        }
-
-        using SqliteConnection connection = _connectionManager.Open(fullDatabasePath, SqliteOpenMode.ReadWrite);
-        ProjectInfo? project = _projectRepository.Load(connection);
-
-        if (project is null)
-        {
-            throw new InvalidOperationException("项目数据库缺少 project 记录。");
-        }
+        // 打开数据库连接并验证是否为项目数据库
+        using SqliteConnection connection = _dbFactory.OpenConnection(dbPath, SqliteOpenMode.ReadWrite);
+        _dbFactory.ValidateDb(connection);
+        _dbFactory.SetProjectDbPath(dbPath);
         
-        ProjectLocation location = new()
-        {
-            FolderPath = fullFolderPath,
-            DatabasePath = fullDatabasePath
-        };
-
-        return new ProjectContext
-        {
-            Info = project,
-            Location = location
-        };
+        // 设置项目数据
+        _repository.Load(connection, _projectInfo);
+        
+        _editorMetaInfo.DatabasePath = dbPath;
+        
+        _editorMetaInfo.NotifyProjectStateChanged();
+        _projectInfo.NotifyChanged();
     }
     
-    public void SaveProject(ProjectInfo info, ProjectLocation location)
+    /// <summary>
+    /// 保存当前项目数据到数据库
+    /// </summary>
+    /// <param name="info">要保存的项目信息</param>
+    /// <exception cref="InvalidOperationException">项目数据库缺少 project 记录</exception>
+    public void SaveProject(ProjectInfo info)
     {
-        if (string.IsNullOrWhiteSpace(location.DatabasePath))
-        {
-            throw new ArgumentException("项目数据库路径不能为空。", nameof(location));
-        }
-
-        using SqliteConnection connection = _connectionManager.Open(location.DatabasePath, SqliteOpenMode.ReadWrite);
-
-        _projectRepository.Update(connection, info);
+        using SqliteConnection connection = _dbFactory.OpenConnection(SqliteOpenMode.ReadWrite);
+        _repository.Update(connection, info);
+    }
+    
+    /// <summary>
+    /// 关闭当前项目
+    /// </summary>
+    public void CloseProject()
+    {
+        // 清空项目上下文
+        _editorMetaInfo.Clear();
+        _editorMetaInfo.NotifyProjectStateChanged();
+        
+        // 关闭数据库连接并重置项目数据库路径
+        _dbFactory.SetProjectDbPath(null);
     }
 }

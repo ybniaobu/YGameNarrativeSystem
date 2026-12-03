@@ -9,33 +9,18 @@ namespace YNarrative.Avalonia.Services;
 
 public sealed class ChapterService
 {
-    private readonly SqliteConnectionManager _connectionManager;
+    private readonly ProjectDbFactory _dbFactory;
     private readonly ChapterRepository _chapterRepository;
     
-    private readonly ProjectSession _projectSession;
-    
-    public ChapterService(SqliteConnectionManager connectionManager, ChapterRepository chapterRepository, ProjectSession projectSession)
+    public ChapterService(ProjectStorage projectStorage)
     {
-        _connectionManager = connectionManager;
-        _chapterRepository = chapterRepository;
-        _projectSession = projectSession;
+        _dbFactory = projectStorage.DbFactory;
+        _chapterRepository = projectStorage.ChapterRepository;
     }
     
     public IReadOnlyList<ChapterInfo> GetChapters()
     {
-        string databasePath = GetDatabasePath();
-
-        if (!File.Exists(databasePath))
-        {
-            throw new FileNotFoundException(
-                "找不到项目数据库。",
-                databasePath);
-        }
-
-        using SqliteConnection connection =
-            _connectionManager.Open(
-                databasePath,
-                SqliteOpenMode.ReadWrite);
+        using SqliteConnection connection = _dbFactory.OpenConnection(SqliteOpenMode.ReadWrite);
 
         return _chapterRepository.GetAll(connection);
     }
@@ -51,18 +36,10 @@ public sealed class ChapterService
         {
             throw new ArgumentException("章节标题不能为空。", nameof(title));
         }
-
-        string databasePath = GetDatabasePath();
-        if (!File.Exists(databasePath))
-        {
-            throw new FileNotFoundException("找不到项目数据库。", databasePath);
-        }
-
-        using SqliteConnection connection = _connectionManager.Open(databasePath, SqliteOpenMode.ReadWrite);
-
-        const int maxAttempts = 5;
-
-        for (int attempt = 0; attempt < maxAttempts; attempt++)
+        
+        using SqliteConnection connection = _dbFactory.OpenConnection(SqliteOpenMode.ReadWrite);
+        
+        while (true)
         {
             ChapterInfo chapter = new()
             {
@@ -80,19 +57,5 @@ public sealed class ChapterService
                 return chapter;
             }
         }
-
-        throw new InvalidOperationException("生成唯一章节 UID 失败。");
-    }
-    
-    private string GetDatabasePath()
-    {
-        string? databasePath = _projectSession.DatabasePath;
-
-        if (string.IsNullOrWhiteSpace(databasePath))
-        {
-            throw new InvalidOperationException("没有打开项目。");
-        }
-
-        return databasePath;
     }
 }

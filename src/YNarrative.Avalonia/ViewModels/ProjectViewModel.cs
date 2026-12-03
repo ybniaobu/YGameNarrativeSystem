@@ -10,7 +10,7 @@ namespace YNarrative.Avalonia.ViewModels;
 
 public partial class ProjectViewModel : ViewModelBase
 {
-    private readonly ProjectSession _projectSession;
+    private readonly ProjectInfo _projectInfo;
     
     private readonly ProjectService _projectService;
     private readonly LogService _logService;
@@ -20,12 +20,13 @@ public partial class ProjectViewModel : ViewModelBase
         ProjectService projectService, 
         LogService logService)
     {
-        _projectSession = projectSession;
+        _projectInfo = projectSession.ProjectInfo;
+        
         _projectService = projectService;
         _logService = logService;
         
-        _projectSession.CurrentProjectChanged += OnCurrentProjectChanged;
-        OnCurrentProjectChanged();
+        _projectInfo.Changed += OnProjectInfoChanged;
+        OnProjectInfoChanged();
     }
     
     // ================================================================================
@@ -43,70 +44,55 @@ public partial class ProjectViewModel : ViewModelBase
     
     public IReadOnlyList<EnumOption<OutputFormat>> OutputFormatOptions { get; } =
     [
-        new(OutputFormat.Json, "JSON"),
-        new(OutputFormat.Sqlite, "SQLite"),
-        new(OutputFormat.Binary, "Binary")
+        new(Models.OutputFormat.Json, "JSON"),
+        new(Models.OutputFormat.Sqlite, "SQLite"),
+        new(Models.OutputFormat.Binary, "Binary")
     ];
 
     public IReadOnlyList<EnumOption<RuntimeLayout>> RuntimeLayoutOptions { get; } =
     [
-        new(RuntimeLayout.Adjacency, "Adjacency"),
-        new(RuntimeLayout.Csr, "CSR")
+        new(Models.RuntimeLayout.Adjacency, "Adjacency"),
+        new(Models.RuntimeLayout.Csr, "CSR")
     ];
 
     public IReadOnlyList<EnumOption<BinaryLayout>> BinaryLayoutOptions { get; } =
     [
-        new(BinaryLayout.EdgeSet, "Edge Set"),
-        new(BinaryLayout.Csr, "CSR")
+        new(Models.BinaryLayout.EdgeSet, "Edge Set"),
+        new(Models.BinaryLayout.Csr, "CSR")
     ];
     
     // ================================================================================
-    // 项目状态
+    // 编辑字段
     // ================================================================================
     
     [ObservableProperty]
-    public partial bool IsProjectOpen { get; set; }
+    public partial string Name { get; set; } = string.Empty;
     
     [ObservableProperty]
-    public partial ProjectInfo? CurrentProject { get; set; }
-    
-    // ================================================================================
-    // 编辑状态
-    // ================================================================================
+    public partial string Author { get; set; } = string.Empty;
     
     [ObservableProperty]
-    public partial string CurrentProjectName { get; set; } = "未打开项目";
+    public partial string Version { get; set; } = string.Empty;
     
     [ObservableProperty]
-    public partial ProjectLocation? CurrentLocation { get; set; }
+    public partial EnumOption<Locale>? DefaultLocale { get; set; }
     
     [ObservableProperty]
-    public partial string EditName { get; set; } = string.Empty;
-    
-    [ObservableProperty]
-    public partial string EditAuthor { get; set; } = string.Empty;
-    
-    [ObservableProperty]
-    public partial string EditVersion { get; set; } = string.Empty;
-    
-    [ObservableProperty]
-    public partial EnumOption<Locale>? SelectedLocale { get; set; }
-    
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBinaryLayoutEnabled))]
-    public partial EnumOption<OutputFormat>? SelectedOutputFormat { get; set; }
+    [NotifyPropertyChangedFor(nameof(IsBinaryEnabled))]
+    public partial EnumOption<OutputFormat>? OutputFormat { get; set; }
 
     [ObservableProperty]
-    public partial EnumOption<RuntimeLayout>? SelectedRuntimeLayout { get; set; }
+    public partial EnumOption<RuntimeLayout>? RuntimeLayout { get; set; }
 
     [ObservableProperty]
-    public partial EnumOption<BinaryLayout>? SelectedBinaryLayout { get; set; }
+    public partial EnumOption<BinaryLayout>? BinaryLayout { get; set; }
 
-    public bool IsBinaryLayoutEnabled =>
-        SelectedOutputFormat?.Value == OutputFormat.Binary;
+    public bool IsBinaryEnabled => OutputFormat?.Value == Models.OutputFormat.Binary;
     
     [ObservableProperty]
-    public partial string EditDescription { get; set; } = string.Empty;
+    public partial string Description { get; set; } = string.Empty;
+    
+    public DateTimeOffset CreateTime => _projectInfo.CreateTime;
     
     [ObservableProperty]
     public partial string StatusText { get; set; } = "未打开项目";
@@ -118,83 +104,19 @@ public partial class ProjectViewModel : ViewModelBase
     [RelayCommand]
     private void SaveProject()
     {
-        if (CurrentProject is null)
-        {
-            StatusText = "没有打开项目";
-            return;
-        }
-        
-        if (CurrentLocation is null)
-        {
-            StatusText = "项目位置不存在";
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(EditName))
-        {
-            StatusText = "项目名称不能为空";
-            return;
-        }
-        
-        if (string.IsNullOrWhiteSpace(EditVersion))
-        {
-            StatusText = "项目版本不能为空";
-            return;
-        }
-        
-        if (SelectedLocale is null)
-        {
-            StatusText = "请选择默认语言";
-            return;
-        }
-        
-        if (SelectedOutputFormat is null)
-        {
-            StatusText = "请选择输出格式";
-            return;
-        }
-
-        if (SelectedRuntimeLayout is null)
-        {
-            StatusText = "请选择运行时布局";
-            return;
-        }
-
-        if (SelectedBinaryLayout is null)
-        {
-            StatusText = "请选择 Binary 布局";
-            return;
-        }
-
         try
         {
-            ProjectInfo updated = CurrentProject with
-            {
-                Name = EditName.Trim(),
-                Author = string.IsNullOrWhiteSpace(EditAuthor)
-                    ? null
-                    : EditAuthor.Trim(),
-                Version = EditVersion.Trim(),
-                Description = string.IsNullOrWhiteSpace(EditDescription)
-                    ? null
-                    : EditDescription.Trim(),
-                DefaultLocale = SelectedLocale.Value,
-                OutputFormat = SelectedOutputFormat.Value,
-                RuntimeLayout = SelectedRuntimeLayout.Value,
-                BinaryLayout = SelectedBinaryLayout.Value
-            };
+            _projectInfo.Name = Name.Trim();
+            _projectInfo.Author = Author.Trim();
+            _projectInfo.Version = Version.Trim();
+            _projectInfo.DefaultLocale = DefaultLocale!.Value;
+            _projectInfo.OutputFormat = OutputFormat!.Value;
+            _projectInfo.RuntimeLayout = RuntimeLayout!.Value;
+            _projectInfo.BinaryLayout = BinaryLayout!.Value;
+            _projectInfo.Description = Description.Trim();
 
-            _projectService.SaveProject(updated, CurrentLocation);
-
-            CurrentProject = updated;
-            CurrentProjectName = updated.Name;
-            _projectSession.SetProject(new ProjectContext
-            {
-                Info = updated,
-                Location = CurrentLocation
-            });
+            _projectService.SaveProject(_projectInfo);
             StatusText = "项目已保存";
-            _logService.Info($"项目已保存：{updated.Name}");
         }
         catch (Exception e)
         {
@@ -202,49 +124,24 @@ public partial class ProjectViewModel : ViewModelBase
             _logService.Error($"保存失败：{e.Message}");
         }
     }
-
-    private void OnCurrentProjectChanged()
-    {
-        ProjectContext? context = _projectSession.CurrentContext;
-
-        if (context is null)
-        {
-            IsProjectOpen = false;
-            CurrentProject = null;
-            CurrentLocation = null;
-            CurrentProjectName = "未打开项目";
-            EditName = string.Empty;
-            EditAuthor = string.Empty;
-            EditVersion = string.Empty;
-            SelectedLocale = null;
-            SelectedOutputFormat = null;
-            SelectedRuntimeLayout = null;
-            SelectedBinaryLayout = null;
-            EditDescription = string.Empty;
-            StatusText = "未打开项目";
-            return;
-        }
-
-        ProjectInfo project = context.Info;
-        CurrentProject = project;
-        CurrentLocation = context.Location;
-        CurrentProjectName = project.Name;
-        EditName = project.Name;
-        EditAuthor = project.Author ?? string.Empty;
-        EditVersion = project.Version;
-        SelectedLocale = FindOption(LocaleOptions, project.DefaultLocale);
-        SelectedOutputFormat = FindOption(OutputFormatOptions, project.OutputFormat);
-        SelectedRuntimeLayout = FindOption(RuntimeLayoutOptions, project.RuntimeLayout);
-        SelectedBinaryLayout = FindOption(BinaryLayoutOptions, project.BinaryLayout);
-        EditDescription = project.Description ?? string.Empty;
-        IsProjectOpen = true;
-        StatusText = $"项目已打开：{project.Name}";
-    }
     
-    private static EnumOption<T>? FindOption<T>(
-        IReadOnlyList<EnumOption<T>> options,
-        T value)
-        where T : struct, Enum
+    private void OnProjectInfoChanged()
+    {
+        Name = _projectInfo.Name;
+        Author = _projectInfo.Author;
+        Version = _projectInfo.Version;
+        DefaultLocale = FindOption(LocaleOptions, _projectInfo.DefaultLocale);
+        OutputFormat = FindOption(OutputFormatOptions, _projectInfo.OutputFormat);
+        RuntimeLayout = FindOption(RuntimeLayoutOptions, _projectInfo.RuntimeLayout);
+        BinaryLayout = FindOption(BinaryLayoutOptions, _projectInfo.BinaryLayout);
+        Description = _projectInfo.Description;
+        
+        OnPropertyChanged(nameof(CreateTime));
+        
+        StatusText = $"项目已打开：{_projectInfo.Name}";
+    }
+
+    private static EnumOption<T> FindOption<T>(IReadOnlyList<EnumOption<T>> options, T value) where T : struct, Enum
     {
         foreach (EnumOption<T> option in options)
         {
@@ -253,7 +150,7 @@ public partial class ProjectViewModel : ViewModelBase
                 return option;
             }
         }
-
-        return null;
+        
+        throw new InvalidOperationException($"没有找到枚举选项：{value}");
     }
 }

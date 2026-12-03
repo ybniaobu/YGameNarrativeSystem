@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using YNarrative.Avalonia.Data;
 using YNarrative.Avalonia.Models;
 using YNarrative.Avalonia.Services;
 
@@ -9,6 +10,24 @@ namespace YNarrative.Avalonia.ViewModels;
 
 public partial class DataTableViewModel : ViewModelBase
 {
+    private readonly ChapterService _chapterService;
+    
+    public DataTableViewModel() : this(
+        new ChapterService(new ProjectStorage()))
+    {
+    }
+    
+    public DataTableViewModel(ChapterService chapterService)
+    {
+        _chapterService = chapterService;
+        
+        SelectedTable = "project"; // 默认选中 "project" 表，触发 LoadChapters() 方法加载章节数据
+    }
+    
+    // ================================================================================
+    // 选项
+    // ================================================================================
+    
     public IReadOnlyList<string> GlobalTables { get; } =
     [
         "project",
@@ -28,6 +47,12 @@ public partial class DataTableViewModel : ViewModelBase
         "line_locale"
     ];
     
+    // ================================================================================
+    // 状态
+    // ================================================================================
+    
+    public ObservableCollection<ChapterInfo> Chapters { get; } = new();
+    
     [ObservableProperty]
     public partial string? SelectedGlobalTable { get; set; }
 
@@ -35,12 +60,10 @@ public partial class DataTableViewModel : ViewModelBase
     public partial string? SelectedChapterTable { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsChaptersSelected))]
     public partial string? SelectedTable { get; set; }
     
-    public DataTableViewModel()
-    {
-        SelectedGlobalTable = "project";
-    }
+    public bool IsChaptersSelected => SelectedTable == "chapters";
     
     partial void OnSelectedGlobalTableChanged(string? value)
     {
@@ -62,5 +85,32 @@ public partial class DataTableViewModel : ViewModelBase
 
         SelectedGlobalTable = null;
         SelectedTable = value;
+    }
+    
+    partial void OnSelectedTableChanged(string? value)
+    {
+        LoadChapters();
+    }
+    
+    private void LoadChapters()
+    {
+        Chapters.Clear();
+
+        if (!IsChaptersSelected)
+        {
+            return;
+        }
+
+        try
+        {
+            foreach (ChapterInfo chapter in _chapterService.GetChapters())
+            {
+                Chapters.Add(chapter);
+            }
+        }
+        catch
+        {
+            Chapters.Clear();
+        }
     }
 }

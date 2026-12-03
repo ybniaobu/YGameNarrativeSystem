@@ -2,23 +2,46 @@
 
 namespace YNarrative.Avalonia.Models;
 
-public sealed record ProjectInfo // TODO: 还是想持久化，而不是频繁创建去改变值
+public sealed class ProjectInfo
 {
-    public required string Name { get; init; }
-
-    public string? Author { get; init; }
-
-    public required string Version { get; init; }
-
-    public required Locale DefaultLocale { get; init; }
-
-    public required OutputFormat OutputFormat { get; init; }
-
-    public required RuntimeLayout RuntimeLayout { get; init; }
-
-    public required BinaryLayout BinaryLayout { get; init; }
-
-    public string? Description { get; init; }
-
-    public required DateTimeOffset CreateTime { get; init; }
+    // ================================================================================
+    // 字段
+    // ================================================================================
+    
+    public string Name { get; set; } = "未命名项目";
+    public string Author { get; set; } = "未知作者";
+    public string Version { get; set; } = "0.0.0";
+    public Locale DefaultLocale { get; set; } = Locale.ZhCn;
+    public OutputFormat OutputFormat { get; set; } = OutputFormat.Json;
+    public RuntimeLayout RuntimeLayout { get; set; } = RuntimeLayout.Adjacency;
+    public BinaryLayout BinaryLayout { get; set; } = BinaryLayout.EdgeSet;
+    public string Description { get; set; } = "暂无描述";
+    public DateTimeOffset CreateTime { get; set; } = DateTimeOffset.UtcNow;
+    
+    /// <summary>
+    /// 新建项目时重置默认值
+    /// </summary>
+    public void Reset()
+    {
+        Name = "未命名项目";
+        Author = "未知作者";
+        Version = "0.0.0";
+        DefaultLocale = Locale.ZhCn;
+        OutputFormat = OutputFormat.Json;
+        RuntimeLayout = RuntimeLayout.Adjacency;
+        BinaryLayout = BinaryLayout.EdgeSet;
+        Description = "暂无描述";
+        CreateTime = DateTimeOffset.UtcNow;
+    }
+    
+    // ================================================================================
+    // 事件
+    // ================================================================================
+    
+    public event Action? Changed;
+    
+    public void NotifyChanged()
+    {
+        Changed?.Invoke();
+    }
 }

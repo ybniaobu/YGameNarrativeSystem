@@ -1,6 +1,7 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:YNarrative.Avalonia.ViewModels"
+             xmlns:models="using:YNarrative.Avalonia.Models"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="800"
@@ -64,18 +65,59 @@
                 BorderBrush="#E5E5E5"
                 BorderThickness="1">
 
-            <StackPanel HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        Spacing="8">
+            <Grid>
 
-                <TextBlock Text="{Binding SelectedTable}"
-                           FontSize="24"
-                           FontWeight="SemiBold" />
+                <!-- 非 chapters 表：占位 -->
+                <StackPanel IsVisible="{Binding !IsChaptersSelected}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="8">
 
-                <TextBlock Text="表格内容稍后实现"
-                           Foreground="#888888" />
+                    <TextBlock Text="{Binding SelectedTable}"
+                               FontSize="24"
+                               FontWeight="SemiBold" />
 
-            </StackPanel>
+                    <TextBlock Text="表格内容稍后实现"
+                               Foreground="#888888" />
+
+                </StackPanel>
+
+                <!-- chapters 表：章节列表 -->
+                <Grid IsVisible="{Binding IsChaptersSelected}"
+                      RowDefinitions="Auto,*">
+
+                    <TextBlock Grid.Row="0"
+                               Text="chapters"
+                               FontSize="20"
+                               FontWeight="SemiBold"
+                               Margin="0,0,0,12" />
+
+                    <ListBox Grid.Row="1"
+                             ItemsSource="{Binding Chapters}">
+
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:ChapterInfo">
+                                <Grid ColumnDefinitions="120,*,100"
+                                      Margin="0,4">
+
+                                    <TextBlock Grid.Column="0"
+                                               Text="{Binding Id}" />
+
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding Title}" />
+
+                                    <TextBlock Grid.Column="2"
+                                               Text="{Binding Status}" />
+
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+
+                    </ListBox>
+
+                </Grid>
+
+            </Grid>
         </Border>
 
         <!-- 右侧详情区 -->

@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using YNarrative.Avalonia.Models;
@@ -8,87 +9,67 @@ namespace YNarrative.Avalonia.Commands;
 
 public sealed partial class ProjectCommands
 {
-    private readonly IFilePicker? _filePicker;
-
-    private readonly ProjectSession _projectSession;
-
+    private readonly IFilePicker _filePicker;
+    
     private readonly ProjectService _projectService;
     private readonly LogService _logService;
 
     public ProjectCommands(
-        IFilePicker? filePicker,
-        ProjectSession projectSession,
+        IFilePicker filePicker,
         ProjectService projectService,
         LogService logService)
     {
         _filePicker = filePicker;
-        _projectSession = projectSession;
         _projectService = projectService;
         _logService = logService;
     }
-
+    
     [RelayCommand]
     private async Task NewProject()
     {
-        if (_filePicker is null)
-        {
-            return;
-        }
+        string? dbPath = await _filePicker.PickNewProjectDatabaseAsync();
 
-        string? folder =
-            await _filePicker.PickFolderAsync("选择新项目文件夹");
-
-        if (string.IsNullOrWhiteSpace(folder))
+        if (string.IsNullOrWhiteSpace(dbPath))
         {
-            return;
+            return; // 用户取消选择
         }
 
         try
         {
-            ProjectContext context = _projectService.CreateProject(folder);
-            _projectSession.SetProject(context);
-            _logService.Info($"项目已创建：{context.Info.Name}");
+            _projectService.CreateProject(dbPath);
+            _logService.Info($"项目创建成功：{Path.GetFileName(dbPath)}");
         }
         catch (Exception e)
         {
-            _logService.Error($"创建失败：{e.Message}");
+            _logService.Error($"项目创建失败：{e.Message}");
         }
     }
 
     [RelayCommand]
     private async Task OpenProject()
     {
-        if (_filePicker is null)
-        {
-            return;
-        }
+        string? dbPath = await _filePicker.PickProjectDatabaseAsync();
 
-        string? databasePath =
-            await _filePicker.PickProjectDatabaseAsync();
-
-        if (string.IsNullOrWhiteSpace(databasePath))
+        if (string.IsNullOrWhiteSpace(dbPath))
         {
-            return;
+            return; // 用户取消选择
         }
 
         try
         {
-            ProjectContext context =
-                _projectService.OpenProject(databasePath);
-
-            _projectSession.SetProject(context);
-            _logService.Info($"项目已打开：{context.Info.Name}");
+            _projectService.OpenProject(dbPath);
+            _logService.Info($"项目打开成功：{Path.GetFileName(dbPath)}");
         }
         catch (Exception e)
         {
-            _logService.Error($"打开失败：{e.Message}");
+            _logService.Error($"项目打开失败：{e.Message}");
         }
     }
 
     [RelayCommand]
     private void CloseProject()
     {
-        _projectSession.SetProject(null);
+        _projectService.CloseProject();
         _logService.Info("项目已关闭");
     }
 }

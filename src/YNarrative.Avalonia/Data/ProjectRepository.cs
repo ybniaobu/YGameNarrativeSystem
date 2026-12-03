@@ -7,7 +7,7 @@ namespace YNarrative.Avalonia.Data;
 
 public sealed class ProjectRepository
 {
-    public void Insert(SqliteConnection connection, ProjectInfo projectInfo)
+    public void Initialize(SqliteConnection connection, ProjectInfo projectInfo)
     {
         using SqliteCommand command = connection.CreateCommand();
         command.CommandText =
@@ -43,7 +43,7 @@ public sealed class ProjectRepository
         command.ExecuteNonQuery();
     }
     
-    public ProjectInfo? Load(SqliteConnection connection)
+    public void Load(SqliteConnection connection, ProjectInfo projectInfo)
     {
         using SqliteCommand command = connection.CreateCommand();
         command.CommandText =
@@ -66,33 +66,19 @@ public sealed class ProjectRepository
 
         if (!reader.Read())
         {
-            return null;
+            throw new InvalidOperationException("项目数据库缺少 project 记录。");
         }
 
-        string name = reader.GetString(0);
-        string? author = reader.IsDBNull(1) ? null : reader.GetString(1);
-        string version = reader.GetString(2);
-        Locale defaultLocale =  ProjectEnumExtensions.ParseLocale(reader.GetString(3));
-        OutputFormat outputFormat =  ProjectEnumExtensions.ParseOutputFormat(reader.GetString(4));
-        RuntimeLayout runtimeLayout =  ProjectEnumExtensions.ParseRuntimeLayout(reader.GetString(5));
-        BinaryLayout binaryLayout =  ProjectEnumExtensions.ParseBinaryLayout(reader.GetString(6));
-        string? description = reader.IsDBNull(7) ? null : reader.GetString(7);
-
-        DateTimeOffset createTime = DateTimeOffset.Parse(reader.GetString(8),
+        projectInfo.Name = reader.GetString(0);
+        projectInfo.Author = reader.GetString(1);
+        projectInfo.Version = reader.GetString(2);
+        projectInfo.DefaultLocale = ProjectEnumExtensions.ParseLocale(reader.GetString(3));
+        projectInfo.OutputFormat = ProjectEnumExtensions.ParseOutputFormat(reader.GetString(4));
+        projectInfo.RuntimeLayout = ProjectEnumExtensions.ParseRuntimeLayout(reader.GetString(5));
+        projectInfo.BinaryLayout = ProjectEnumExtensions.ParseBinaryLayout(reader.GetString(6));
+        projectInfo.Description = reader.GetString(7);
+        projectInfo.CreateTime = DateTimeOffset.Parse(reader.GetString(8),
             CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
-
-        return new ProjectInfo
-        {
-            Name = name,
-            Author = author,
-            Version = version,
-            DefaultLocale = defaultLocale,
-            OutputFormat = outputFormat,
-            RuntimeLayout = runtimeLayout,
-            BinaryLayout = binaryLayout,
-            Description = description,
-            CreateTime = createTime,
-        };
     }
     
     public void Update(SqliteConnection connection, ProjectInfo projectInfo)
@@ -124,12 +110,12 @@ public sealed class ProjectRepository
     private static void AddCommonParameters(SqliteCommand command, ProjectInfo projectInfo)
     {
         command.Parameters.AddWithValue("$name", projectInfo.Name);
-        command.Parameters.AddWithValue("$author", (object?) projectInfo.Author ?? DBNull.Value);
+        command.Parameters.AddWithValue("$author", projectInfo.Author);
         command.Parameters.AddWithValue("$version", projectInfo.Version);
         command.Parameters.AddWithValue("$defaultLocale", projectInfo.DefaultLocale.ToStorageValue());
         command.Parameters.AddWithValue("$outputFormat", projectInfo.OutputFormat.ToStorageValue());
         command.Parameters.AddWithValue("$runtimeLayout", projectInfo.RuntimeLayout.ToStorageValue());
         command.Parameters.AddWithValue("$binaryLayout", projectInfo.BinaryLayout.ToStorageValue());
-        command.Parameters.AddWithValue("$description", (object?) projectInfo.Description ?? DBNull.Value);
+        command.Parameters.AddWithValue("$description", projectInfo.Description);
     }
 }

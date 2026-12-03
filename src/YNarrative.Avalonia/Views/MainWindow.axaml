@@ -41,13 +41,13 @@
                       VerticalAlignment="Center">
                     <MenuItem Header="文件">
                         <MenuItem Header="新建项目" 
-                                  Command="{Binding Commands.NewProjectCommand}" />
+                                  Command="{Binding ProjectCommands.NewProjectCommand}" />
                         <MenuItem Header="打开项目" 
-                                  Command="{Binding Commands.OpenProjectCommand}" />
+                                  Command="{Binding ProjectCommands.OpenProjectCommand}" />
                         <Separator />
                         <MenuItem Header="关闭项目" 
-                                  Command="{Binding Commands.CloseProjectCommand}" 
-                                  IsEnabled="{Binding Project.IsProjectOpen}" />
+                                  Command="{Binding ProjectCommands.CloseProjectCommand}" 
+                                  IsEnabled="{Binding Start.IsProjectOpen}" />
                     </MenuItem>
                     <MenuItem Header="编辑" />
                     <MenuItem Header="视图" />
@@ -62,7 +62,7 @@
                          BorderThickness="0"
                          ItemsSource="{Binding TabSelection.TabTitles}"
                          SelectedIndex="{Binding TabSelection.SelectedTabIndex, Mode=TwoWay}"
-                         IsEnabled="{Binding Project.IsProjectOpen}"
+                         IsEnabled="{Binding Start.IsProjectOpen}"
                          HorizontalAlignment="Left">
 
                     <ListBox.ItemsPanel>
@@ -88,12 +88,12 @@
         <!-- tab 页面内容 -->
         <Grid Grid.Row="1">
             
-            <Border IsVisible="{Binding !Project.IsProjectOpen}"
+            <Border IsVisible="{Binding !Start.IsProjectOpen}"
                     Background="#F7F7F8">
                 <views:StartView DataContext="{Binding Start}" />
             </Border>
 
-            <Border IsVisible="{Binding Project.IsProjectOpen}"
+            <Border IsVisible="{Binding Start.IsProjectOpen}"
                     Background="White">
                 <Grid>
 

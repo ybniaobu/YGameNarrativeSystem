@@ -1,8 +1,8 @@
 ﻿namespace YNarrative.Avalonia.Models;
 
-public sealed record ProjectContext
+public sealed class ProjectContext
 {
-    public required ProjectInfo Info { get; init; }
+    public ProjectInfo ProjectInfo { get; set; } = new();
+    
 
-    public required ProjectLocation Location { get; init; }
 }
