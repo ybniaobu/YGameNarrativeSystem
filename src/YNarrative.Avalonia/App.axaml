@@ -6,5 +6,7 @@
 
     <Application.Styles>
         <Fluent2Theme />
+        <StyleInclude Source="avares://YNarrative.Avalonia/Styles/TableViewStyles.axaml" />
     </Application.Styles>
+    
 </Application>

@@ -1,0 +1,67 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YNarrative.Avalonia.ViewModels"
+             xmlns:tables="using:YNarrative.Avalonia.ViewModels.Tables"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="YNarrative.Avalonia.Views.Tables.ProjectTableView"
+             x:DataType="tables:ProjectTableViewModel">
+
+    <Grid Background="White">
+        <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Disabled">
+            
+            <TableView ItemsSource="{Binding Rows}"
+                       CornerRadius="0"
+                       BorderThickness="0"
+                       HorizontalAlignment="Left"
+                       CanUserResizeColumns="True"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                       ScrollViewer.VerticalScrollBarVisibility="Disabled">
+
+                <TableView.Columns>
+
+                    <TableViewColumn Header="项目名称"
+                                     Width="180"
+                                     Binding="{Binding Name}" />
+
+                    <TableViewColumn Header="作者"
+                                     Width="120"
+                                     Binding="{Binding Author}" />
+
+                    <TableViewColumn Header="版本"
+                                     Width="90"
+                                     Binding="{Binding Version}" />
+
+                    <TableViewColumn Header="默认语言"
+                                     Width="110"
+                                     Binding="{Binding DefaultLocale}" />
+
+                    <TableViewColumn Header="输出格式"
+                                     Width="100"
+                                     Binding="{Binding OutputFormat}" />
+
+                    <TableViewColumn Header="运行时布局"
+                                     Width="110"
+                                     Binding="{Binding RuntimeLayout}" />
+
+                    <TableViewColumn Header="Binary 布局"
+                                     Width="110"
+                                     Binding="{Binding BinaryLayout}" />
+
+                    <TableViewColumn Header="创建时间"
+                                     Width="160"
+                                     Binding="{Binding CreateTime}" />
+
+                    <TableViewColumn Header="简介"
+                                     Width="300"
+                                     Binding="{Binding Description}" />
+
+                </TableView.Columns>
+
+            </TableView>
+        </ScrollViewer>
+    </Grid>
+    
+</UserControl>

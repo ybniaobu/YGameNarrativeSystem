@@ -7,6 +7,13 @@ using YNarrative.Avalonia.Models;
 
 namespace YNarrative.Avalonia.Services;
 
+/// <summary>
+/// 提供章节数据的读取与创建操作。
+/// </summary>
+/// <remarks>
+/// 负责调用 <see cref="ChapterRepository"/> 访问章节表，
+/// 并通过 <see cref="ProjectDbFactory"/> 获取当前项目数据库连接。
+/// </remarks>
 public sealed class ChapterService
 {
     private readonly ProjectDbFactory _dbFactory;

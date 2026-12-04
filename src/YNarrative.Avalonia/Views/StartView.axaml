@@ -7,11 +7,7 @@
              x:Class="YNarrative.Avalonia.Views.StartView"
              x:DataType="vm:StartViewModel">
     
-    <Design.DataContext>
-        <vm:StartViewModel />
-    </Design.DataContext>
-    
-    <Grid Background="#F7F7F8">
+    <Grid Background="White">
         <Border Width="560"
                 Padding="36"
                 HorizontalAlignment="Center"
@@ -35,9 +31,7 @@
 
                     <Button Content="新建项目"
                             Command="{Binding Commands.NewProjectCommand}"
-                            HorizontalAlignment="Stretch"
-                            Background="#0078D4"
-                            Foreground="White" />
+                            HorizontalAlignment="Stretch" />
 
                     <Button Content="打开项目"
                             Command="{Binding Commands.OpenProjectCommand}"

@@ -20,7 +20,7 @@
                         Spacing="8"
                         VerticalAlignment="Center">
 
-                <Border Background="#E8E8E8"
+                <Border Background="LightGray"
                         CornerRadius="4"
                         Padding="8,4">
                     <TextBlock Text="控制台"

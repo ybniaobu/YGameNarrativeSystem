@@ -30,25 +30,13 @@ public partial class App : Application
             ChapterService chapterService = new(projectStorage);
             
             LogService logService = new();
-            
-            ProjectCommands projectCommands = new(filePicker, projectService, logService);
-            
-            TabSelectionViewModel tabSelection = new();
-            ConsoleViewModel console = new(logService);
-            StatusBarViewModel statusBar = new();
-            
-            StartViewModel start = new(projectSession, projectCommands);
-            ProjectViewModel project = new(projectSession, projectService, logService);
-            DataTableViewModel dataTable = new(chapterService);
 
             MainViewModel viewModel = new(
-                projectCommands,
-                tabSelection,
-                console,
-                statusBar,
-                start,
-                project,
-                dataTable
+                filePicker,
+                projectSession,
+                projectService,
+                logService,
+                chapterService
             );
             
             window.DataContext = viewModel;

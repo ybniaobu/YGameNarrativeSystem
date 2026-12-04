@@ -1,0 +1,53 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tables="using:YNarrative.Avalonia.ViewModels.Tables"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="YNarrative.Avalonia.Views.Tables.ChapterTableView"
+             x:DataType="tables:ChapterTableViewModel">
+    
+    <Grid Background="White">
+
+        <TableView ItemsSource="{Binding Rows}"
+                   CornerRadius="0"
+                   BorderThickness="0"
+                   CanUserResizeColumns="True">
+
+            <TableView.Columns>
+
+                <TableViewColumn Header="uid"
+                                 Width="90"
+                                 Binding="{Binding Uid}" />
+
+                <TableViewColumn Header="id"
+                                 Width="90"
+                                 Binding="{Binding Id}" />
+
+                <TableViewColumn Header="title"
+                                 Width="200"
+                                 Binding="{Binding Title}" />
+
+                <TableViewColumn Header="status"
+                                 Width="90"
+                                 Binding="{Binding Status}" />
+
+                <TableViewColumn Header="updated_at"
+                                 Width="160"
+                                 Binding="{Binding UpdatedAt}" />
+
+                <TableViewColumn Header="description"
+                                 Width="240"
+                                 Binding="{Binding Description}" />
+
+                <TableViewColumn Header="note"
+                                 Width="200"
+                                 Binding="{Binding Note}" />
+
+            </TableView.Columns>
+
+        </TableView>
+
+    </Grid>
+    
+</UserControl>

@@ -6,14 +6,9 @@ namespace YNarrative.Avalonia.ViewModels;
 
 public partial class MainViewModel : ViewModelBase
 {
-    // ================================================================================
-    // 子 ViewModel
-    // ================================================================================
-    
     public ProjectCommands ProjectCommands { get; }
     
     public TabSelectionViewModel TabSelection { get; }
-    
     
     public ConsoleViewModel Console { get; }
     public StatusBarViewModel StatusBar { get; }
@@ -22,42 +17,49 @@ public partial class MainViewModel : ViewModelBase
     
     public ProjectViewModel Project { get; }
     public DataTableViewModel DataTable { get; }
-    
-    
-    // ================================================================================
-    // 构造
-    // ================================================================================
-    
+
     public MainViewModel() : this(
-        new ProjectCommands(new AvaloniaFilePicker(), new ProjectService(new ProjectStorage(), new ProjectSession()), new LogService()),
-        new TabSelectionViewModel(),
-        new ConsoleViewModel(new LogService()),
-        new StatusBarViewModel(),
-        new StartViewModel(new ProjectSession(), new ProjectCommands(new AvaloniaFilePicker(), new ProjectService(new ProjectStorage(), new ProjectSession()), new LogService())),
-        new ProjectViewModel(new ProjectSession(), new ProjectService(new ProjectStorage(), new ProjectSession()), new LogService()),
-        new DataTableViewModel(new ChapterService(new ProjectStorage())))
+        new AvaloniaFilePicker(),
+        new ProjectSession(),
+        new ProjectService(new ProjectStorage(), new ProjectSession()),
+        new LogService(),
+        new ChapterService(new ProjectStorage())
+    )
     {
+        
     }
 
     public MainViewModel(
-        ProjectCommands projectCommands,
-        TabSelectionViewModel tabSelection,
-        ConsoleViewModel console,
-        StatusBarViewModel statusBar,
-        StartViewModel start,
-        ProjectViewModel project,
-        DataTableViewModel dataTable)
+        AvaloniaFilePicker filePicker,
+        ProjectSession projectSession,
+        ProjectService projectService,
+        LogService logService,
+        ChapterService chapterService)
     {
-        ProjectCommands = projectCommands;
-        TabSelection = tabSelection;
+        ProjectCommands = new(filePicker, projectService, logService);
+            
+        TabSelection = new();
+        Console = new(logService);
+        StatusBar = new();
         
-        Console = console;
-        StatusBar = statusBar;
+        Start = new(ProjectCommands);
+        Project = new(projectSession, projectService, logService);
+        DataTable = new(projectSession, chapterService);
         
-        
-        Start = start;
-        
-        Project = project;
-        DataTable = dataTable;
+        _projectSession = projectSession;
+        _projectSession.ProjectOpenedOrClosed += OnProjectOpenedOrClosed;
+    }
+    
+    // ================================================================================
+    // 状态
+    // ================================================================================
+    
+    private readonly ProjectSession _projectSession;
+    
+    public bool IsProjectOpen => _projectSession.IsProjectOpened;
+    
+    private void OnProjectOpenedOrClosed(bool isOpen)
+    {
+        OnPropertyChanged(nameof(IsProjectOpen));
     }
 }

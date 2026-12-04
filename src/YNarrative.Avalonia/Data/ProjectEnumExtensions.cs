@@ -21,6 +21,19 @@ public static class ProjectEnumExtensions
         };
     }
     
+    public static string ToDisplayName(this Locale value)
+    {
+        return value switch
+        {
+            Locale.ZhCn => "简体中文",
+            Locale.ZhTw => "繁体中文",
+            Locale.EnUs => "English",
+            Locale.JaJp => "日本語",
+            Locale.KoKr => "한국어",
+            _ => throw new ArgumentOutOfRangeException(nameof(value))
+        };
+    }
+    
     public static string ToStorageValue(this OutputFormat value)
     {
         return value switch

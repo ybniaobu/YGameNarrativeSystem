@@ -5,23 +5,27 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using YNarrative.Avalonia.Data;
 using YNarrative.Avalonia.Models;
 using YNarrative.Avalonia.Services;
+using YNarrative.Avalonia.ViewModels.Tables;
 
 namespace YNarrative.Avalonia.ViewModels;
 
 public partial class DataTableViewModel : ViewModelBase
 {
-    private readonly ChapterService _chapterService;
+    public ProjectTableViewModel ProjectTable { get; }
+    public ChapterTableViewModel ChapterTable { get; }
     
     public DataTableViewModel() : this(
+        new ProjectSession(),
         new ChapterService(new ProjectStorage()))
     {
     }
     
-    public DataTableViewModel(ChapterService chapterService)
+    public DataTableViewModel(ProjectSession projectSession, ChapterService chapterService)
     {
-        _chapterService = chapterService;
+        ProjectTable = new ProjectTableViewModel(projectSession);
+        ChapterTable = new ChapterTableViewModel(chapterService, projectSession);
         
-        SelectedTable = "project"; // 默认选中 "project" 表，触发 LoadChapters() 方法加载章节数据
+        SelectedGlobalTable = "project";
     }
     
     // ================================================================================
@@ -51,8 +55,6 @@ public partial class DataTableViewModel : ViewModelBase
     // 状态
     // ================================================================================
     
-    public ObservableCollection<ChapterInfo> Chapters { get; } = new();
-    
     [ObservableProperty]
     public partial string? SelectedGlobalTable { get; set; }
 
@@ -60,57 +62,28 @@ public partial class DataTableViewModel : ViewModelBase
     public partial string? SelectedChapterTable { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsChaptersSelected))]
+    [NotifyPropertyChangedFor(nameof(IsProjectTableSelected))]
+    [NotifyPropertyChangedFor(nameof(IsChaptersTableSelected))]
+    [NotifyPropertyChangedFor(nameof(IsOtherTableSelected))]
     public partial string? SelectedTable { get; set; }
     
-    public bool IsChaptersSelected => SelectedTable == "chapters";
+    public bool IsProjectTableSelected => SelectedTable == "project";
+    public bool IsChaptersTableSelected => SelectedTable == "chapters";
+    public bool IsOtherTableSelected => !IsProjectTableSelected && !IsChaptersTableSelected;
     
     partial void OnSelectedGlobalTableChanged(string? value)
     {
-        if (value is null)
-        {
-            return;
-        }
-
+        if (value is null) return;
+        
         SelectedChapterTable = null;
         SelectedTable = value;
     }
 
     partial void OnSelectedChapterTableChanged(string? value)
     {
-        if (value is null)
-        {
-            return;
-        }
+        if (value is null) return;
 
         SelectedGlobalTable = null;
         SelectedTable = value;
-    }
-    
-    partial void OnSelectedTableChanged(string? value)
-    {
-        LoadChapters();
-    }
-    
-    private void LoadChapters()
-    {
-        Chapters.Clear();
-
-        if (!IsChaptersSelected)
-        {
-            return;
-        }
-
-        try
-        {
-            foreach (ChapterInfo chapter in _chapterService.GetChapters())
-            {
-                Chapters.Add(chapter);
-            }
-        }
-        catch
-        {
-            Chapters.Clear();
-        }
     }
 }
