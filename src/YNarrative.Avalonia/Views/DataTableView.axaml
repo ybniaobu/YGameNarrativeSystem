@@ -1,8 +1,7 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:models="using:YNarrative.Avalonia.Models"
              xmlns:vm="using:YNarrative.Avalonia.ViewModels"
-             xmlns:views="using:YNarrative.Avalonia.Views"
+             xmlns:tables="using:YNarrative.Avalonia.ViewModels.Tables"
              xmlns:tableViews="using:YNarrative.Avalonia.Views.Tables"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -98,12 +97,6 @@
                                Foreground="#888888" />
 
                 </StackPanel>
-                
-                <!-- project 表 -->
-                <Border IsVisible="{Binding IsProjectTableSelected}">
-                    <tableViews:ProjectTableView
-                        DataContext="{Binding ProjectTable}" />
-                </Border>
 
                 <!-- chapters 表 -->
                 <Border IsVisible="{Binding IsChaptersTableSelected}">
@@ -131,18 +124,31 @@
         <Border Grid.Column="4"
                 Padding="16">
 
-            <StackPanel HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        Spacing="8">
+            <Grid>
 
-                <TextBlock Text="行详情"
-                           FontSize="20"
-                           FontWeight="SemiBold" />
+                <ContentControl Content="{Binding CurrentDetail}">
+                    <ContentControl.ContentTemplate>
+                        <DataTemplate DataType="tables:ChapterDetailViewModel">
+                            <tableViews:ChapterDetailView />
+                        </DataTemplate>
+                    </ContentControl.ContentTemplate>
+                </ContentControl>
 
-                <TextBlock Text="选中一行后显示"
-                           Foreground="#888888" />
+                <StackPanel IsVisible="{Binding !HasCurrentDetail}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="8">
 
-            </StackPanel>
+                    <TextBlock Text="行详情"
+                               FontSize="20"
+                               FontWeight="SemiBold" />
+
+                    <TextBlock Text="选中一行后显示"
+                               Foreground="#888888" />
+
+                </StackPanel>
+
+            </Grid>
         </Border>
 
     </Grid>

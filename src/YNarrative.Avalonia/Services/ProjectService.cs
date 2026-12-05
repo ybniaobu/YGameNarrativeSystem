@@ -18,12 +18,13 @@ public sealed class ProjectService
     private readonly ProjectDbFactory _dbFactory;
     
     private readonly ChapterRepository _chapterRepository;
-    private readonly ProjectRepository _repository;
+    private readonly ProjectRepository _projectRepository;
     
     private readonly ProjectSession _projectSession;
-    private readonly ProjectContext _projectContext;
-    private readonly ProjectInfo _projectInfo;
-    private readonly EditorMetaInfo _editorMetaInfo;
+    private readonly TableData<ProjectInfo> _projectContext;
+    private readonly TableData<EditorMetaInfo> _editorMetaContext;
+    private readonly KeyedTableData<ChapterInfo> _chapterContext;
+    
     
     public ProjectService(
         ProjectStorage projectStorage,
@@ -31,12 +32,13 @@ public sealed class ProjectService
     {
         _dbFactory = projectStorage.DbFactory;
         
-        _repository = projectStorage.ProjectRepository;
+        _projectRepository = projectStorage.ProjectRepository;
+        _chapterRepository = projectStorage.ChapterRepository;
         
         _projectSession = projectSession;
         _projectContext = projectSession.ProjectContext;
-        _projectInfo = _projectContext.ProjectInfo;
-        _editorMetaInfo = projectSession.EditorContext.EditorMetaInfo;
+        _editorMetaContext = projectSession.EditorMetaContext;
+        _chapterContext = projectSession.ChapterContext;
     }
     
     /// <summary>
@@ -56,18 +58,12 @@ public sealed class ProjectService
         _dbFactory.SetProjectDbPath(dbPath);
         _dbFactory.CreateSchema(connection);
         
-        // 设置项目数据
-        _projectInfo.Reset();
-        _repository.Initialize(connection, _projectInfo);
-        
-        _editorMetaInfo.Clear();
-        _editorMetaInfo.DatabasePath = dbPath;
-        
-        _projectContext.ClearChapters();
+        // 初始化项目数据
+        _projectSession.ClearAllContexts();
+        _projectRepository.Initialize(connection, _projectContext);
         
         // 通知事件发生
         _projectSession.NotifyOpenProject();
-        _projectInfo.NotifyChanged();
     }
 
     /// <summary>
@@ -83,25 +79,22 @@ public sealed class ProjectService
         _dbFactory.SetProjectDbPath(dbPath);
         
         // 设置项目数据
-        _repository.Load(connection, _projectInfo);
-        
-        _editorMetaInfo.DatabasePath = dbPath;
-        
+        _projectSession.ClearAllContexts();
+        _projectRepository.Load(connection, _projectContext);
+        _chapterRepository.Load(connection, _chapterContext);
         
         // 通知事件发生
         _projectSession.NotifyOpenProject();
-        _projectInfo.NotifyChanged();
     }
     
     /// <summary>
     /// 将当前项目数据保存到数据库。
     /// </summary>
-    /// <param name="info">要保存的项目信息。</param>
     /// <exception cref="InvalidOperationException">项目数据库缺少 project 记录</exception>
-    public void SaveProject(ProjectInfo info)
+    public void SaveProject()
     {
         using SqliteConnection connection = _dbFactory.OpenConnection(SqliteOpenMode.ReadWrite);
-        _repository.Update(connection, info);
+        _projectRepository.Update(connection, _projectContext);
     }
     
     /// <summary>
@@ -109,13 +102,7 @@ public sealed class ProjectService
     /// </summary>
     public void CloseProject()
     {
-        // 清空项目上下文
-        _editorMetaInfo.Clear();
-        
         // 关闭数据库连接并重置项目数据库路径
         _dbFactory.SetProjectDbPath(null);
-        
-        // 通知事件发生
-        _projectSession.NotifyCloseProject();
     }
 }

@@ -2,15 +2,15 @@
 
 namespace YNarrative.Avalonia.Models;
 
-public sealed class EditorMetaInfo
+public sealed class EditorMetaInfo : IEntity
 {
-    public string? DatabasePath { get; set; }
+    public string EditorVersion { get; set; } = "0.0.0";
     
     /// <summary>
     /// 清除编辑器元信息
     /// </summary>
     public void Clear()
     {
-        DatabasePath = null;
+        EditorVersion = "0.0.0";
     }
 }

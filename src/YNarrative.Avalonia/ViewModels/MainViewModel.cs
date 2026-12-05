@@ -44,10 +44,10 @@ public partial class MainViewModel : ViewModelBase
         
         Start = new(ProjectCommands);
         Project = new(projectSession, projectService, logService);
-        DataTable = new(projectSession, chapterService);
+        DataTable = new(projectSession, chapterService, logService);
         
         _projectSession = projectSession;
-        _projectSession.ProjectOpenedOrClosed += OnProjectOpenedOrClosed;
+        _projectSession.ProjectOpened += OnProjectOpened;
     }
     
     // ================================================================================
@@ -58,7 +58,7 @@ public partial class MainViewModel : ViewModelBase
     
     public bool IsProjectOpen => _projectSession.IsProjectOpened;
     
-    private void OnProjectOpenedOrClosed(bool isOpen)
+    private void OnProjectOpened()
     {
         OnPropertyChanged(nameof(IsProjectOpen));
     }

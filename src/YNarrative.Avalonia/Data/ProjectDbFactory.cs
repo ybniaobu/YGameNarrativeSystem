@@ -126,10 +126,10 @@ public sealed class ProjectDbFactory
                 uid           INTEGER PRIMARY KEY,
                 id            TEXT NOT NULL UNIQUE,
                 title         TEXT NOT NULL,
-                title_locale  TEXT NOT NULL DEFAULT '{}',
-                description   TEXT,
-                note          TEXT,
-                status        TEXT NOT NULL DEFAULT 'draft',
+                title_locale  TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(title_locale)),
+                description   TEXT NOT NULL,
+                note          TEXT NOT NULL,
+                status        TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'review', 'pending', 'done')),
                 updated_at    TEXT NOT NULL
             );
             """;

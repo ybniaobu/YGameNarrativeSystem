@@ -191,7 +191,7 @@
                                              Text="{Binding Description}"
                                              AcceptsReturn="True"
                                              TextWrapping="Wrap"
-                                             Height="100" 
+                                             MinHeight="100" 
                                              HorizontalAlignment="Stretch" />
 
                                 </Grid>

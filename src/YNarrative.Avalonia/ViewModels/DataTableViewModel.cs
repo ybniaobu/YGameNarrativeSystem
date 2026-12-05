@@ -1,9 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
+﻿using System.Collections.Generic;
 using CommunityToolkit.Mvvm.ComponentModel;
 using YNarrative.Avalonia.Data;
-using YNarrative.Avalonia.Models;
 using YNarrative.Avalonia.Services;
 using YNarrative.Avalonia.ViewModels.Tables;
 
@@ -11,21 +8,22 @@ namespace YNarrative.Avalonia.ViewModels;
 
 public partial class DataTableViewModel : ViewModelBase
 {
-    public ProjectTableViewModel ProjectTable { get; }
     public ChapterTableViewModel ChapterTable { get; }
+    public ChapterDetailViewModel ChapterDetail { get; }
     
     public DataTableViewModel() : this(
         new ProjectSession(),
-        new ChapterService(new ProjectStorage()))
+        new ChapterService(new ProjectStorage()),
+        new LogService())
     {
     }
     
-    public DataTableViewModel(ProjectSession projectSession, ChapterService chapterService)
+    public DataTableViewModel(ProjectSession projectSession, ChapterService chapterService, LogService logService)
     {
-        ProjectTable = new ProjectTableViewModel(projectSession);
-        ChapterTable = new ChapterTableViewModel(chapterService, projectSession);
+        ChapterTable = new ChapterTableViewModel(projectSession, chapterService);
+        ChapterDetail = new ChapterDetailViewModel(ChapterTable, projectSession, chapterService, logService);
         
-        SelectedGlobalTable = "project";
+        SelectedGlobalTable = "chapters";
     }
     
     // ================================================================================
@@ -34,7 +32,6 @@ public partial class DataTableViewModel : ViewModelBase
     
     public IReadOnlyList<string> GlobalTables { get; } =
     [
-        "project",
         "chapters",
         "characters",
         "variables",
@@ -52,7 +49,7 @@ public partial class DataTableViewModel : ViewModelBase
     ];
     
     // ================================================================================
-    // 状态
+    // 数据表状态
     // ================================================================================
     
     [ObservableProperty]
@@ -62,14 +59,14 @@ public partial class DataTableViewModel : ViewModelBase
     public partial string? SelectedChapterTable { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsProjectTableSelected))]
     [NotifyPropertyChangedFor(nameof(IsChaptersTableSelected))]
     [NotifyPropertyChangedFor(nameof(IsOtherTableSelected))]
+    [NotifyPropertyChangedFor(nameof(CurrentDetail))]
+    [NotifyPropertyChangedFor(nameof(HasCurrentDetail))]
     public partial string? SelectedTable { get; set; }
     
-    public bool IsProjectTableSelected => SelectedTable == "project";
     public bool IsChaptersTableSelected => SelectedTable == "chapters";
-    public bool IsOtherTableSelected => !IsProjectTableSelected && !IsChaptersTableSelected;
+    public bool IsOtherTableSelected => !IsChaptersTableSelected;
     
     partial void OnSelectedGlobalTableChanged(string? value)
     {
@@ -86,4 +83,12 @@ public partial class DataTableViewModel : ViewModelBase
         SelectedGlobalTable = null;
         SelectedTable = value;
     }
+    
+    // ================================================================================
+    // 侧边栏状态
+    // ================================================================================
+    
+    public object? CurrentDetail => IsChaptersTableSelected ? ChapterDetail : null;
+    
+    public bool HasCurrentDetail => CurrentDetail is not null;
 }

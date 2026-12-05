@@ -5,26 +5,32 @@ namespace YNarrative.Avalonia.Services;
 
 public sealed class ProjectSession
 {
-    public ProjectContext ProjectContext { get; } = new();
-    public EditorContext EditorContext { get; } = new();
+    public TableData<ProjectInfo> ProjectContext { get; } = new(1);
+    public KeyedTableData<ChapterInfo> ChapterContext { get; } = new();
+    public KeyedTableData<CharacterInfo> CharacterContext { get; } = new();
+    
+    public TableData<EditorMetaInfo> EditorMetaContext { get; } = new(1);
     
     
-    public ProjectInfo ProjectInfo => ProjectContext.ProjectInfo;
-    public EditorMetaInfo EditorMetaInfo => EditorContext.EditorMetaInfo;
+    // ================================================================================
+    // 事件
+    // ================================================================================
     
     public bool IsProjectOpened { get; private set; } = false;
     
-    public event Action<bool>? ProjectOpenedOrClosed;
+    public event Action? ProjectOpened;
     
     public void NotifyOpenProject()
     {
         IsProjectOpened = true;
-        ProjectOpenedOrClosed?.Invoke(true);
+        ProjectOpened?.Invoke();
     }
     
-    public void NotifyCloseProject()
+    public void ClearAllContexts()
     {
-        IsProjectOpened = false;
-        ProjectOpenedOrClosed?.Invoke(false);
+        ProjectContext.Clear();
+        EditorMetaContext.Clear();
+        ChapterContext.Clear();
+        CharacterContext.Clear();
     }
 }

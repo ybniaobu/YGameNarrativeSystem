@@ -8,10 +8,8 @@ namespace YNarrative.Avalonia.Data;
 
 public sealed class ChapterRepository
 {
-    public IReadOnlyList<ChapterInfo> GetAll(SqliteConnection connection)
+    public void Load(SqliteConnection connection, KeyedTableData<ChapterInfo> chapterContext)
     {
-        List<ChapterInfo> chapters = new();
-
         using SqliteCommand command = connection.CreateCommand();
         command.CommandText =
             """
@@ -31,20 +29,18 @@ public sealed class ChapterRepository
 
         while (reader.Read())
         {
-            chapters.Add(new ChapterInfo
+            chapterContext.Add(new ChapterInfo
             {
                 Uid = reader.GetInt64(0),
                 Id = reader.GetString(1),
                 Title = reader.GetString(2),
-                Description = reader.IsDBNull(3) ? null : reader.GetString(3),
-                Note = reader.IsDBNull(4) ? null : reader.GetString(4),
-                Status = reader.GetString(5),
+                Description = reader.GetString(3),
+                Note = reader.GetString(4),
+                Status = StatusExtensions.Parse(reader.GetString(5)),
                 UpdatedAt = DateTimeOffset.Parse(reader.GetString(6),
                     CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)
             });
         }
-
-        return chapters;
     }
     
     public bool Insert(SqliteConnection connection, ChapterInfo chapter)
@@ -72,18 +68,47 @@ public sealed class ChapterRepository
                 $status,
                 $updatedAt
             )
-            ON CONFLICT(uid) DO NOTHING;
             """;
 
         command.Parameters.AddWithValue("$uid", chapter.Uid);
         command.Parameters.AddWithValue("$id", chapter.Id);
         command.Parameters.AddWithValue("$title", chapter.Title);
-        command.Parameters.AddWithValue("$description", (object?) chapter.Description ?? DBNull.Value);
-        command.Parameters.AddWithValue("$note", (object?) chapter.Note ?? DBNull.Value);
-        command.Parameters.AddWithValue("$status", chapter.Status);
+        command.Parameters.AddWithValue("$description", chapter.Description);
+        command.Parameters.AddWithValue("$note", chapter.Note);
+        command.Parameters.AddWithValue("$status", chapter.Status.ToStorageValue());
         command.Parameters.AddWithValue("$updatedAt", chapter.UpdatedAt.ToString("O"));
 
         int affectedRows = command.ExecuteNonQuery();
         return affectedRows > 0;
+    }
+    
+    public void Update(SqliteConnection connection, ChapterInfo chapter)
+    {
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText =
+            """
+            UPDATE chapters
+            SET id = $id,
+                title = $title,
+                description = $description,
+                note = $note,
+                status = $status,
+                updated_at = $updatedAt
+            WHERE uid = $uid;
+            """;
+
+        command.Parameters.AddWithValue("$uid", chapter.Uid);
+        command.Parameters.AddWithValue("$id", chapter.Id);
+        command.Parameters.AddWithValue("$title", chapter.Title);
+        command.Parameters.AddWithValue("$description", chapter.Description);
+        command.Parameters.AddWithValue("$note", chapter.Note);
+        command.Parameters.AddWithValue("$status", chapter.Status.ToStorageValue());
+        command.Parameters.AddWithValue("$updatedAt", chapter.UpdatedAt.ToString("O"));
+
+        int affectedRows = command.ExecuteNonQuery();
+        if (affectedRows == 0)
+        {
+            throw new InvalidOperationException($"章节不存在：{chapter.Uid}");
+        }
     }
 }

@@ -1,31 +1,72 @@
-﻿using System.Collections.ObjectModel;
+﻿using System;
+using System.Linq;
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using YNarrative.Avalonia.Data;
 using YNarrative.Avalonia.Models;
 using YNarrative.Avalonia.Services;
 
 namespace YNarrative.Avalonia.ViewModels.Tables;
 
-public sealed record ChapterTableRow
+public partial class ChapterTableRow : ObservableObject
 {
-    public required long Uid { get; init; }
-    public required string Id { get; init; }
-    public required string Title { get; init; }
-    public required string Status { get; init; }
-    public required string UpdatedAt { get; init; }
-    public required string Description { get; init; }
-    public required string Note { get; init; }
+    [ObservableProperty]
+    public partial long Uid { get; set; }
+    
+    [ObservableProperty]
+    public partial string Id { get; set; }
+    
+    [ObservableProperty]
+    public partial string Title { get; set; }
+    
+    [ObservableProperty]
+    public partial string Description { get; set; }
+    
+    [ObservableProperty]
+    public partial string Note { get; set; }
+    
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusText))]
+    public partial Status Status { get; set; }
+    
+    [ObservableProperty]
+    public partial string UpdatedAt { get; set; }
+    
+    public string StatusText => Status.ToDisplayName();
+    
+    public ChapterTableRow(ChapterInfo chapter)
+    {
+        Uid = chapter.Uid;
+        Update(chapter);
+    }
+    
+    public void Update(ChapterInfo chapter)
+    {
+        Id = chapter.Id;
+        Title = chapter.Title;
+        Description = chapter.Description;
+        Note = chapter.Note;
+        Status = chapter.Status;
+        UpdatedAt = chapter.UpdatedAt
+            .ToLocalTime()
+            .ToString("yyyy-MM-dd HH:mm:ss");
+    }
 }
 
 public partial class ChapterTableViewModel : ViewModelBase
 {
-    private readonly ChapterService _chapterService;
-    private readonly ProjectSession _projectSession;
+    private readonly KeyedTableData<ChapterInfo> _chapterContext;
     
-    public ChapterTableViewModel(ChapterService chapterService, ProjectSession projectSession)
+    private readonly ChapterService _chapterService;
+    
+    public ChapterTableViewModel(ProjectSession projectSession, ChapterService chapterService)
     {
+        _chapterContext = projectSession.ChapterContext;
+        
         _chapterService = chapterService;
-        _projectSession = projectSession;
-
-        _projectSession.ProjectOpenedOrClosed += OnProjectStateChanged;
+        
+        projectSession.ProjectOpened += OnProjectOpened;
     }
     
     // ================================================================================
@@ -34,41 +75,76 @@ public partial class ChapterTableViewModel : ViewModelBase
     
     public ObservableCollection<ChapterTableRow> Rows { get; } = new();
     
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelectedChapter))]
+    public partial ChapterTableRow? SelectedChapter { get; set; }
+    
+    public bool HasSelectedChapter => SelectedChapter is not null;
+    
+    [RelayCommand]
+    private void AddChapter()
+    {
+        ChapterInfo chapter = new()
+        {
+            Uid = UidGenerator.CreateUid(),
+            Id = CreateNextChapterId(),
+            Title = "新章节",
+            Description = string.Empty,
+            Note = string.Empty,
+            Status = Status.Draft,
+            UpdatedAt = DateTimeOffset.UtcNow
+        };
+
+        if (!_chapterService.AddChapter(chapter))
+        {
+            return;
+        }
+
+        _chapterContext.Add(chapter);
+        ChapterTableRow row = new(chapter);
+        Rows.Add(row);
+        SelectedChapter = row;
+    }
+    
     // ================================================================================
     // 私有方法
     // ================================================================================
-
-    private void OnProjectStateChanged(bool isOpen)
+    
+    private void OnProjectOpened()
     {
-        if (isOpen) LoadChapters();
-        else Rows.Clear();
+        SelectedChapter = null;
+        UpdateChapters();
     }
 
-    private void LoadChapters()
+    private void UpdateChapters()
     {
         Rows.Clear();
-
-        try
+        
+        for (int i = 0; i < _chapterContext.Count; i++)
         {
-            foreach (ChapterInfo chapter in _chapterService.GetChapters())
+            ChapterInfo chapter = _chapterContext[i];
+            Rows.Add(new ChapterTableRow(chapter));
+        }
+    }
+    
+    private string CreateNextChapterId()
+    {
+        int maxNumber = 0;
+
+        for (int i = 0; i < _chapterContext.Count; i++)
+        {
+            ChapterInfo row = _chapterContext[i];
+            if (!row.Id.StartsWith("ch", StringComparison.OrdinalIgnoreCase))
             {
-                Rows.Add(new ChapterTableRow
-                {
-                    Uid = chapter.Uid,
-                    Id = chapter.Id,
-                    Title = chapter.Title,
-                    Status = chapter.Status,
-                    UpdatedAt = chapter.UpdatedAt
-                        .ToLocalTime()
-                        .ToString("yyyy-MM-dd HH:mm:ss"),
-                    Description = chapter.Description ?? string.Empty,
-                    Note = chapter.Note ?? string.Empty
-                });
+                continue;
+            }
+
+            if (int.TryParse(row.Id.AsSpan(2), out int number))
+            {
+                maxNumber = Math.Max(maxNumber, number);
             }
         }
-        catch
-        {
-            Rows.Clear();
-        }
+
+        return $"ch{maxNumber + 1:00}";
     }
 }

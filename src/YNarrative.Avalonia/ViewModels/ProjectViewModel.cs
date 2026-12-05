@@ -10,7 +10,7 @@ namespace YNarrative.Avalonia.ViewModels;
 
 public partial class ProjectViewModel : ViewModelBase
 {
-    private readonly ProjectInfo _projectInfo;
+    private readonly TableData<ProjectInfo> _projectContext;
     
     private readonly ProjectService _projectService;
     private readonly LogService _logService;
@@ -20,13 +20,12 @@ public partial class ProjectViewModel : ViewModelBase
         ProjectService projectService, 
         LogService logService)
     {
-        _projectInfo = projectSession.ProjectInfo;
+        _projectContext = projectSession.ProjectContext;
         
         _projectService = projectService;
         _logService = logService;
         
-        _projectInfo.Changed += OnProjectInfoChanged;
-        OnProjectInfoChanged();
+        projectSession.ProjectOpened += OnProjectOpened;
     }
     
     // ================================================================================
@@ -92,7 +91,7 @@ public partial class ProjectViewModel : ViewModelBase
     [ObservableProperty]
     public partial string Description { get; set; } = string.Empty;
     
-    public DateTimeOffset CreateTime => _projectInfo.CreateTime;
+    public DateTimeOffset CreateTime => _projectContext[0].CreateTime;
     
     [ObservableProperty]
     public partial string StatusText { get; set; } = "未打开项目";
@@ -106,16 +105,17 @@ public partial class ProjectViewModel : ViewModelBase
     {
         try
         {
-            _projectInfo.Name = Name.Trim();
-            _projectInfo.Author = Author.Trim();
-            _projectInfo.Version = Version.Trim();
-            _projectInfo.DefaultLocale = DefaultLocale!.Value;
-            _projectInfo.OutputFormat = OutputFormat!.Value;
-            _projectInfo.RuntimeLayout = RuntimeLayout!.Value;
-            _projectInfo.BinaryLayout = BinaryLayout!.Value;
-            _projectInfo.Description = Description.Trim();
+            ProjectInfo projectInfo = _projectContext[0];
+            projectInfo.Name = Name.Trim();
+            projectInfo.Author = Author.Trim();
+            projectInfo.Version = Version.Trim();
+            projectInfo.DefaultLocale = DefaultLocale!.Value;
+            projectInfo.OutputFormat = OutputFormat!.Value;
+            projectInfo.RuntimeLayout = RuntimeLayout!.Value;
+            projectInfo.BinaryLayout = BinaryLayout!.Value;
+            projectInfo.Description = Description.Trim();
 
-            _projectService.SaveProject(_projectInfo);
+            _projectService.SaveProject();
             StatusText = "项目已保存";
         }
         catch (Exception e)
@@ -125,20 +125,21 @@ public partial class ProjectViewModel : ViewModelBase
         }
     }
     
-    private void OnProjectInfoChanged()
+    private void OnProjectOpened()
     {
-        Name = _projectInfo.Name;
-        Author = _projectInfo.Author;
-        Version = _projectInfo.Version;
-        DefaultLocale = FindOption(LocaleOptions, _projectInfo.DefaultLocale);
-        OutputFormat = FindOption(OutputFormatOptions, _projectInfo.OutputFormat);
-        RuntimeLayout = FindOption(RuntimeLayoutOptions, _projectInfo.RuntimeLayout);
-        BinaryLayout = FindOption(BinaryLayoutOptions, _projectInfo.BinaryLayout);
-        Description = _projectInfo.Description;
+        ProjectInfo projectInfo = _projectContext[0];
+        Name = projectInfo.Name;
+        Author = projectInfo.Author;
+        Version = projectInfo.Version;
+        DefaultLocale = FindOption(LocaleOptions, projectInfo.DefaultLocale);
+        OutputFormat = FindOption(OutputFormatOptions, projectInfo.OutputFormat);
+        RuntimeLayout = FindOption(RuntimeLayoutOptions, projectInfo.RuntimeLayout);
+        BinaryLayout = FindOption(BinaryLayoutOptions, projectInfo.BinaryLayout);
+        Description = projectInfo.Description;
         
         OnPropertyChanged(nameof(CreateTime));
         
-        StatusText = $"项目已打开：{_projectInfo.Name}";
+        StatusText = $"项目已打开：{projectInfo.Name}";
     }
 
     private static EnumOption<T> FindOption<T>(IReadOnlyList<EnumOption<T>> options, T value) where T : struct, Enum

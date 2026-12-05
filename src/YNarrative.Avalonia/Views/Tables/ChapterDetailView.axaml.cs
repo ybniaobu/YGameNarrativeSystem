@@ -4,9 +4,9 @@ using Avalonia.Markup.Xaml;
 
 namespace YNarrative.Avalonia.Views.Tables;
 
-public partial class ProjectTableView : UserControl
+public partial class ChapterDetailView : UserControl
 {
-    public ProjectTableView()
+    public ChapterDetailView()
     {
         InitializeComponent();
     }
