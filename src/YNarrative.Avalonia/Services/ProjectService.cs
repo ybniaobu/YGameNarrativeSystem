@@ -60,7 +60,7 @@ public sealed class ProjectService
         
         // 初始化项目数据
         _projectSession.ClearAllContexts();
-        _projectRepository.Initialize(connection, _projectContext);
+        _projectRepository.Create(connection, _projectContext);
         
         // 通知事件发生
         _projectSession.NotifyOpenProject();
@@ -102,7 +102,13 @@ public sealed class ProjectService
     /// </summary>
     public void CloseProject()
     {
+        // 关闭前优化数据库以减少碎片和提高查询性能
+        _dbFactory.OptimizeDb();
+        
         // 关闭数据库连接并重置项目数据库路径
         _dbFactory.SetProjectDbPath(null);
+        
+        // 通知事件发生
+        _projectSession.NotifyCloseProject();
     }
 }

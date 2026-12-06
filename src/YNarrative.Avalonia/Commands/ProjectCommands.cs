@@ -7,6 +7,9 @@ using YNarrative.Avalonia.Services;
 
 namespace YNarrative.Avalonia.Commands;
 
+/// <summary>
+/// 提供项目的新建、打开和关闭命令。
+/// </summary>
 public sealed partial class ProjectCommands
 {
     private readonly IFilePicker _filePicker;
@@ -24,6 +27,12 @@ public sealed partial class ProjectCommands
         _logService = logService;
     }
     
+    /// <summary>
+    /// 选择新数据库路径并创建项目。
+    /// </summary>
+    /// <remarks>
+    /// 用户取消文件选择时直接返回。创建成功或失败都会写入日志。
+    /// </remarks>
     [RelayCommand]
     private async Task NewProject()
     {
@@ -45,6 +54,12 @@ public sealed partial class ProjectCommands
         }
     }
 
+    /// <summary>
+    /// 选择现有项目数据库并打开项目。
+    /// </summary>
+    /// <remarks>
+    /// 用户取消文件选择时直接返回。打开成功或失败都会写入日志。
+    /// </remarks>
     [RelayCommand]
     private async Task OpenProject()
     {
@@ -66,6 +81,9 @@ public sealed partial class ProjectCommands
         }
     }
 
+    /// <summary>
+    /// 关闭当前打开的项目。
+    /// </summary>
     [RelayCommand]
     private void CloseProject()
     {

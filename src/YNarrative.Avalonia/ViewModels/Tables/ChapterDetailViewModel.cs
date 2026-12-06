@@ -10,6 +10,9 @@ using YNarrative.Avalonia.Services;
 
 namespace YNarrative.Avalonia.ViewModels.Tables;
 
+/// <summary>
+/// 表示章节详情的 ViewModel，编辑章节信息时使用。
+/// </summary>
 public partial class ChapterDetailViewModel : ViewModelBase
 {
     private readonly ChapterTableViewModel _chapterTable;
@@ -35,8 +38,12 @@ public partial class ChapterDetailViewModel : ViewModelBase
         _logService = logService;
     }
     
-    public ChapterTableRow? SelectedChapter => _chapterTable.SelectedChapter;
-    public bool HasSelectedChapter => _chapterTable.HasSelectedChapter;
+    // ================================================================================
+    // 观察字段
+    // ================================================================================
+    
+    public ChapterTableRow? SelectedRow => _chapterTable.SelectedRow;
+    public bool HasSelectedRow => _chapterTable.HasSelectedRow;
     
     public IReadOnlyList<EnumOption<Status>> StatusOptions { get; } =
     [
@@ -46,9 +53,9 @@ public partial class ChapterDetailViewModel : ViewModelBase
         new(Status.Done, Status.Done.ToDisplayName())
     ];
     
-    public long Uid => SelectedChapter?.Uid ?? 0;
+    public long Uid => SelectedRow?.Uid ?? 0;
 
-    public string UpdatedAt => SelectedChapter?.UpdatedAt ?? string.Empty;
+    public string UpdatedAt => SelectedRow?.UpdatedAt ?? string.Empty;
     
     [ObservableProperty]
     public partial string Id { get; set; } = string.Empty;
@@ -65,12 +72,22 @@ public partial class ChapterDetailViewModel : ViewModelBase
     [ObservableProperty]
     public partial EnumOption<Status>? ChapterStatus { get; set; }
     
+    // ================================================================================
+    // 命令
+    // ================================================================================
+    
+    /// <summary>
+    /// 保存选中章节的编辑内容。
+    /// </summary>
+    /// <remarks>
+    /// 保存至项目数据库成功后，更新章节上下文和选中章节的显示内容。
+    /// </remarks>
     [RelayCommand]
     private void Save()
     {
-        if (!HasSelectedChapter) return;
+        if (!HasSelectedRow) return;
         
-        ChapterInfo? chapter = _chapterContext[SelectedChapter!.Id];
+        ChapterInfo? chapter = _chapterContext[SelectedRow!.Id];
         if (chapter is null)
         {
             _logService.Error("保存失败：未找到章节信息");
@@ -88,10 +105,10 @@ public partial class ChapterDetailViewModel : ViewModelBase
             chapter.Status = ChapterStatus?.Value ?? Status.Draft;
             chapter.UpdatedAt = DateTimeOffset.UtcNow;
             
-            _chapterService.UpdateChapter(chapter);
+            _chapterService.UpdateChapter(chapter); // TODO：加入保存功能后，移出
             
             _chapterContext.UpdateKey(chapter, oldId);
-            SelectedChapter.Update(chapter);
+            SelectedRow.Update(chapter);
             OnPropertyChanged(nameof(UpdatedAt));
             
             _logService.Info("已保存");
@@ -102,12 +119,21 @@ public partial class ChapterDetailViewModel : ViewModelBase
         }
     }
     
+    // ================================================================================
+    // 私有方法
+    // ================================================================================
+    
+    /// <summary>
+    /// 当章节表格的属性发生变化时触发。
+    /// </summary>
+    /// <param name="sender">触发事件的对象。</param>
+    /// <param name="e">属性变化的事件参数。</param>
     private void OnChapterTablePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(ChapterTableViewModel.SelectedChapter))
+        if (e.PropertyName is nameof(ChapterTableViewModel.SelectedRow))
         {
-            OnPropertyChanged(nameof(SelectedChapter));
-            OnPropertyChanged(nameof(HasSelectedChapter));
+            OnPropertyChanged(nameof(SelectedRow));
+            OnPropertyChanged(nameof(HasSelectedRow));
             OnPropertyChanged(nameof(Uid));
             OnPropertyChanged(nameof(UpdatedAt));
             
@@ -115,9 +141,12 @@ public partial class ChapterDetailViewModel : ViewModelBase
         }
     }
     
+    /// <summary>
+    /// 根据当前选中的章节表格行加载章节详情。
+    /// </summary>
     private void LoadFromSelection()
     {
-        ChapterTableRow? selected = SelectedChapter;
+        ChapterTableRow? selected = SelectedRow;
 
         if (selected is null)
         {

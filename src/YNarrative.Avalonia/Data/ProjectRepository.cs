@@ -5,9 +5,17 @@ using YNarrative.Avalonia.Models;
 
 namespace YNarrative.Avalonia.Data;
 
+/// <summary>
+/// 提供 <c>project</c> 表的 SQLite 数据库增删改查操作。
+/// </summary>
 public sealed class ProjectRepository
 {
-    public void Initialize(SqliteConnection connection, TableData<ProjectInfo> projectContext)
+    /// <summary>
+    /// 创建项目的单例记录，并向上下文加入对应的 <see cref="ProjectInfo"/>。
+    /// </summary>
+    /// <param name="connection">SQLite 连接对象。</param>
+    /// <param name="projectContext">接收数据的项目上下文。</param>
+    public void Create(SqliteConnection connection, TableData<ProjectInfo> projectContext)
     {
         using SqliteCommand command = connection.CreateCommand();
         command.CommandText =
@@ -45,6 +53,17 @@ public sealed class ProjectRepository
         command.ExecuteNonQuery();
     }
     
+    /// <summary>
+    /// 从 <c>project</c> 表读取单例记录，并向上下文加入对应的 <see cref="ProjectInfo"/>。
+    /// </summary>
+    /// <param name="connection">SQLite 连接对象。</param>
+    /// <param name="projectContext">接收数据的项目上下文。</param>
+    /// <exception cref="InvalidOperationException">
+    /// 当项目数据库缺少 project 记录时抛出。
+    /// </exception>
+    /// <remarks>
+    /// 调用前应保证 <paramref name="projectContext"/> 为空，该方法不会清空已有数据。
+    /// </remarks>
     public void Load(SqliteConnection connection, TableData<ProjectInfo> projectContext)
     {
         using SqliteCommand command = connection.CreateCommand();
@@ -85,6 +104,14 @@ public sealed class ProjectRepository
             CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
     }
     
+    /// <summary>
+    /// 更新 <c>project</c> 表中单例记录，并同步更新 <paramref name="projectContext"/> 中的 <see cref="ProjectInfo"/>。
+    /// </summary>
+    /// <param name="connection">SQLite 连接对象。</param>
+    /// <param name="projectContext">要更新的项目数据上下文。</param>
+    /// <exception cref="InvalidOperationException">
+    /// 当项目数据库缺少 project 记录时抛出。
+    /// </exception>
     public void Update(SqliteConnection connection, TableData<ProjectInfo> projectContext)
     {
         using SqliteCommand command = connection.CreateCommand();
@@ -112,6 +139,11 @@ public sealed class ProjectRepository
         }
     }
     
+    /// <summary>
+    /// 为指定的 <see cref="ProjectInfo"/> 添加通用参数到 <see cref="SqliteCommand"/>。
+    /// </summary>
+    /// <param name="command">要添加参数的 <see cref="SqliteCommand"/>。</param>
+    /// <param name="projectInfo">包含要添加的参数值的 <see cref="ProjectInfo"/>。</param>
     private static void AddCommonParameters(SqliteCommand command, ProjectInfo projectInfo)
     {
         command.Parameters.AddWithValue("$name", projectInfo.Name);

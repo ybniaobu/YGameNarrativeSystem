@@ -19,11 +19,18 @@ public sealed class ProjectSession
     public bool IsProjectOpened { get; private set; } = false;
     
     public event Action? ProjectOpened;
+    public event Action? ProjectClosed;
     
     public void NotifyOpenProject()
     {
         IsProjectOpened = true;
         ProjectOpened?.Invoke();
+    }
+    
+    public void NotifyCloseProject()
+    {
+        IsProjectOpened = false;
+        ProjectClosed?.Invoke();
     }
     
     public void ClearAllContexts()

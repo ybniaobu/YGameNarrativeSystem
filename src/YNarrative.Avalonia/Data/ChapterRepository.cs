@@ -6,8 +6,19 @@ using YNarrative.Avalonia.Models;
 
 namespace YNarrative.Avalonia.Data;
 
+/// <summary>
+/// 提供 <c>chapters</c> 表的 SQLite 数据库增删改查操作。
+/// </summary>
 public sealed class ChapterRepository
 {
+    /// <summary>
+    /// 从 <c>chapters</c> 表读取全部章节，并按 <c>id</c> 排序。
+    /// </summary>
+    /// <param name="connection">SQLite 数据库连接。</param>
+    /// <param name="chapterContext">用于存储读取到的章节数据的上下文。</param>
+    /// <remarks>
+    /// 该方法会直接把查询结果加入 <paramref name="chapterContext"/>，但不会清空目标上下文。
+    /// </remarks>
     public void Load(SqliteConnection connection, KeyedTableData<ChapterInfo> chapterContext)
     {
         using SqliteCommand command = connection.CreateCommand();
@@ -43,6 +54,12 @@ public sealed class ChapterRepository
         }
     }
     
+    /// <summary>
+    /// 将指定章节插入到 <c>chapters</c> 表中。
+    /// </summary>
+    /// <param name="connection">SQLite 数据库连接。</param>
+    /// <param name="chapter">要插入的章节数据。</param>
+    /// <returns>如果 <c>Uid</c>、<c>Id</c> 已存在，又或者不满足其它约束条件，则返回 false。</returns>
     public bool Insert(SqliteConnection connection, ChapterInfo chapter)
     {
         using SqliteCommand command = connection.CreateCommand();
@@ -82,6 +99,33 @@ public sealed class ChapterRepository
         return affectedRows > 0;
     }
     
+    /// <summary>
+    /// 从 <c>chapters</c> 表中删除指定章节。
+    /// </summary>
+    /// <param name="connection">SQLite 数据库连接。</param>
+    /// <param name="uid">要删除的章节的 uid。</param>
+    /// <remarks>
+    /// 如果记录不存在，该方法不会抛出异常。
+    /// </remarks>
+    public void Delete(SqliteConnection connection, long uid)
+    {
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText =
+            """
+            DELETE FROM chapters
+            WHERE uid = $uid;
+            """;
+
+        command.Parameters.AddWithValue("$uid", uid);
+        command.ExecuteNonQuery();
+    }
+    
+    /// <summary>
+    /// 更新 <c>chapters</c> 表中指定 <c>uid</c> 的章节记录。
+    /// </summary>
+    /// <param name="connection">SQLite 数据库连接。</param>
+    /// <param name="chapter">要更新的章节数据。</param>
+    /// <exception cref="InvalidOperationException">数据库中不存在对应 <c>uid</c> 的章节记录。</exception>
     public void Update(SqliteConnection connection, ChapterInfo chapter)
     {
         using SqliteCommand command = connection.CreateCommand();

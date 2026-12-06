@@ -48,6 +48,7 @@ public partial class MainViewModel : ViewModelBase
         
         _projectSession = projectSession;
         _projectSession.ProjectOpened += OnProjectOpened;
+        _projectSession.ProjectClosed += OnProjectClosed;
     }
     
     // ================================================================================
@@ -59,6 +60,11 @@ public partial class MainViewModel : ViewModelBase
     public bool IsProjectOpen => _projectSession.IsProjectOpened;
     
     private void OnProjectOpened()
+    {
+        OnPropertyChanged(nameof(IsProjectOpen));
+    }
+    
+    private void OnProjectClosed()
     {
         OnPropertyChanged(nameof(IsProjectOpen));
     }

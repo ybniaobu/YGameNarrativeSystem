@@ -8,7 +8,7 @@
              x:DataType="tables:ChapterDetailViewModel">
     <Grid>
 
-        <ScrollViewer IsVisible="{Binding HasSelectedChapter}"
+        <ScrollViewer IsVisible="{Binding HasSelectedRow}"
                       VerticalScrollBarVisibility="Auto">
 
             <StackPanel Spacing="16">
@@ -116,7 +116,7 @@
             </StackPanel>
         </ScrollViewer>
 
-        <StackPanel IsVisible="{Binding !HasSelectedChapter}"
+        <StackPanel IsVisible="{Binding !HasSelectedRow}"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Spacing="8">

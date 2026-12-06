@@ -81,6 +81,7 @@ public sealed class ProjectDbFactory
     /// <br/> 2. 设置锁冲突等待超时为 5 秒
     /// <br/> 3. 设置缓存大小为 32MB
     /// <br/> 4. 设置内存映射大小为 256MB
+    /// <br/> 5. 设置 WAL 自动检查点为 1000 次写入（默认值为 1000）
     /// </summary>
     /// <param name="connection">SQLite 连接对象</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -93,6 +94,7 @@ public sealed class ProjectDbFactory
             PRAGMA busy_timeout = 5000;
             PRAGMA cache_size = -32000;
             PRAGMA mmap_size = 268435456;
+            -- PRAGMA wal_autocheckpoint = 1000;
             """;
         command.ExecuteNonQuery();
     }
@@ -152,6 +154,27 @@ public sealed class ProjectDbFactory
         {
             throw new InvalidOperationException("非项目数据库。");
         }
+    }
+    
+    /// <summary>
+    /// 关闭项目前优化数据库。
+    /// </summary>
+    /// <remarks>
+    /// 先截断 WAL，再执行 VACUUM 回收空间，最后执行 PRAGMA optimize 更新查询统计信息。
+    /// </remarks>
+    public void OptimizeDb()
+    {
+        using SqliteConnection connection = OpenConnection(SqliteOpenMode.ReadWrite);
+        using SqliteCommand command = connection.CreateCommand();
+
+        command.CommandText =
+            """
+            PRAGMA wal_checkpoint(TRUNCATE); -- 把 WAL 内容合并回主库并截断 wal 文件
+            VACUUM; -- 重建数据库文件以回收空间消除碎片
+            PRAGMA optimize; -- 更新查询统计信息以优化查询计划
+            """;
+
+        command.ExecuteNonQuery();
     }
     
     /// <summary>

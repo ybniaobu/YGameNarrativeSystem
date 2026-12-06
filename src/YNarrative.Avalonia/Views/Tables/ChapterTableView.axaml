@@ -21,11 +21,20 @@
                        FontWeight="SemiBold"
                        VerticalAlignment="Center" />
 
-            <Button Grid.Column="1"
-                    Content="新增章节"
-                    VerticalAlignment="Center"
-                    Command="{Binding AddChapterCommand}"
-                    Padding="16,6" />
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        VerticalAlignment="Center">
+                
+                <Button Content="新增章节"
+                        Command="{Binding AddChapterCommand}"
+                        Padding="16,6" />
+
+                <Button Content="删除章节"
+                        Command="{Binding DeleteChapterCommand}"
+                        Padding="16,6" />
+
+            </StackPanel>
 
         </Grid>
         
@@ -35,7 +44,8 @@
                       VerticalScrollBarVisibility="Disabled">
 
             <TableView ItemsSource="{Binding Rows}"
-                       SelectedItem="{Binding SelectedChapter, Mode=TwoWay}"
+                       SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                       SelectedIndex="{Binding SelectedRowIndex, Mode=TwoWay}"
                        HorizontalAlignment="Left"
                        CornerRadius="0"
                        BorderThickness="0,1,0,0"
