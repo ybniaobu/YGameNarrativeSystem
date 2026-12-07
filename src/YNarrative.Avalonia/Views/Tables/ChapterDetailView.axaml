@@ -6,6 +6,7 @@
              mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="800"
              x:Class="YNarrative.Avalonia.Views.Tables.ChapterDetailView"
              x:DataType="tables:ChapterDetailViewModel">
+    
     <Grid>
 
         <ScrollViewer IsVisible="{Binding HasSelectedRow}"

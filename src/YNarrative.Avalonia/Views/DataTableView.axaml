@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:YNarrative.Avalonia.ViewModels"
              xmlns:tables="using:YNarrative.Avalonia.ViewModels.Tables"
@@ -12,6 +12,32 @@
     <Design.DataContext>
         <vm:DataTableViewModel />
     </Design.DataContext>
+
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="tables:ChapterDetailViewModel">
+            <tableViews:ChapterDetailView />
+        </DataTemplate>
+
+        <DataTemplate DataType="tables:CharacterDetailViewModel">
+            <tableViews:CharacterDetailView />
+        </DataTemplate>
+
+        <DataTemplate DataType="tables:SceneDetailViewModel">
+            <tableViews:SceneDetailView />
+        </DataTemplate>
+
+        <DataTemplate DataType="tables:SceneLinkDetailViewModel">
+            <tableViews:SceneLinkDetailView />
+        </DataTemplate>
+
+        <DataTemplate DataType="tables:LineDetailViewModel">
+            <tableViews:LineDetailView />
+        </DataTemplate>
+
+        <DataTemplate DataType="tables:LineLinkDetailViewModel">
+            <tableViews:LineLinkDetailView />
+        </DataTemplate>
+    </UserControl.DataTemplates>
     
     <Grid Background="White">
 
@@ -104,6 +130,36 @@
                         DataContext="{Binding ChapterTable}" />
                 </Border>
 
+                <!-- characters 表 -->
+                <Border IsVisible="{Binding IsCharactersTableSelected}">
+                    <tableViews:CharacterTableView
+                        DataContext="{Binding CharacterTable}" />
+                </Border>
+
+                <!-- scenes 表 -->
+                <Border IsVisible="{Binding IsScenesTableSelected}">
+                    <tableViews:SceneTableView
+                        DataContext="{Binding SceneTable}" />
+                </Border>
+
+                <!-- scene_links 表 -->
+                <Border IsVisible="{Binding IsSceneLinksTableSelected}">
+                    <tableViews:SceneLinkTableView
+                        DataContext="{Binding SceneLinkTable}" />
+                </Border>
+
+                <!-- lines 表 -->
+                <Border IsVisible="{Binding IsLinesTableSelected}">
+                    <tableViews:LineTableView
+                        DataContext="{Binding LineTable}" />
+                </Border>
+
+                <!-- line_links 表 -->
+                <Border IsVisible="{Binding IsLineLinksTableSelected}">
+                    <tableViews:LineLinkTableView
+                        DataContext="{Binding LineLinkTable}" />
+                </Border>
+
             </Grid>
         </Border>
         
@@ -126,13 +182,7 @@
 
             <Grid>
 
-                <ContentControl Content="{Binding CurrentDetail}">
-                    <ContentControl.ContentTemplate>
-                        <DataTemplate DataType="tables:ChapterDetailViewModel">
-                            <tableViews:ChapterDetailView />
-                        </DataTemplate>
-                    </ContentControl.ContentTemplate>
-                </ContentControl>
+                <ContentControl Content="{Binding CurrentDetail}" />
 
                 <StackPanel IsVisible="{Binding !HasCurrentDetail}"
                             HorizontalAlignment="Center"

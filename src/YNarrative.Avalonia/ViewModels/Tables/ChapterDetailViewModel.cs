@@ -18,8 +18,8 @@ public partial class ChapterDetailViewModel : ViewModelBase
     private readonly ChapterTableViewModel _chapterTable;
     
     private readonly KeyedTableData<ChapterInfo> _chapterContext;
-    private readonly ChapterService _chapterService;
     
+    private readonly ChapterService _chapterService;
     private readonly LogService _logService;
     
     public ChapterDetailViewModel(
@@ -34,7 +34,6 @@ public partial class ChapterDetailViewModel : ViewModelBase
         _chapterContext = projectSession.ChapterContext;
         
         _chapterService = chapterService;
-        
         _logService = logService;
     }
     
@@ -126,8 +125,6 @@ public partial class ChapterDetailViewModel : ViewModelBase
     /// <summary>
     /// 当章节表格的属性发生变化时触发。
     /// </summary>
-    /// <param name="sender">触发事件的对象。</param>
-    /// <param name="e">属性变化的事件参数。</param>
     private void OnChapterTablePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(ChapterTableViewModel.SelectedRow))

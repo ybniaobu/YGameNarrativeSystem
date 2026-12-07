@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.Data.Sqlite;
 
 namespace YNarrative.Avalonia.Data;
@@ -15,4 +15,9 @@ public sealed class ProjectStorage
     
     public ProjectRepository ProjectRepository { get; } = new ();
     public ChapterRepository ChapterRepository { get; } = new ();
+    public CharacterRepository CharacterRepository { get; } = new ();
+    public SceneRepository SceneRepository { get; } = new ();
+    public SceneLinkRepository SceneLinkRepository { get; } = new ();
+    public LineRepository LineRepository { get; } = new ();
+    public LineLinkRepository LineLinkRepository { get; } = new ();
 }

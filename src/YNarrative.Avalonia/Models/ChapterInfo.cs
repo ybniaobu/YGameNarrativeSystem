@@ -11,7 +11,7 @@ namespace YNarrative.Avalonia.Models;
 /// </remarks>
 public sealed class ChapterInfo : IKeyedEntity
 {
-    public long Uid { get; set; } = 0L;
+    public long Uid { get; init; }
     public string Id { get; set; } = String.Empty;
     public string Title { get; set; } = String.Empty;
     public string Description { get; set; } = String.Empty;

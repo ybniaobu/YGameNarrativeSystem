@@ -1,0 +1,128 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tables="using:YNarrative.Avalonia.ViewModels.Tables"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DesignWidth="1200"
+             d:DesignHeight="450"
+             x:Class="YNarrative.Avalonia.Views.Tables.LineTableView"
+             x:DataType="tables:LineTableViewModel">
+
+    <Grid RowDefinitions="Auto,Auto,*"
+          Background="White">
+
+        <Grid Grid.Row="0"
+              ColumnDefinitions="Auto,*,Auto,*,Auto"
+              Margin="0,0,0,8">
+
+            <TextBlock Grid.Column="0"
+                       Text="章节"
+                       Foreground="#777777"
+                       VerticalAlignment="Center"
+                       Margin="0,0,8,0" />
+
+            <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding ChapterOptions}"
+                      SelectedItem="{Binding SelectedChapterOption, Mode=TwoWay}"
+                      DisplayMemberBinding="{Binding DisplayName}"
+                      Width="220"
+                      HorizontalAlignment="Left" />
+
+            <TextBlock Grid.Column="2"
+                       Text="场景"
+                       Foreground="#777777"
+                       VerticalAlignment="Center"
+                       Margin="16,0,8,0" />
+
+            <ComboBox Grid.Column="3"
+                      ItemsSource="{Binding SceneOptions}"
+                      SelectedItem="{Binding SelectedSceneOption, Mode=TwoWay}"
+                      DisplayMemberBinding="{Binding DisplayName}"
+                      Width="220"
+                      HorizontalAlignment="Left" />
+
+            <StackPanel Grid.Column="4"
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        VerticalAlignment="Center">
+
+                <Button Content="新增台词"
+                        Command="{Binding AddLineCommand}"
+                        Padding="16,6" />
+
+                <Button Content="删除台词"
+                        Command="{Binding DeleteLineCommand}"
+                        Padding="16,6" />
+
+            </StackPanel>
+
+        </Grid>
+
+        <Border Grid.Row="1"
+                Height="1"
+                Background="#E5E5E5"
+                Margin="0,0,0,8" />
+
+        <ScrollViewer Grid.Row="2"
+                      HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Disabled">
+
+            <TableView ItemsSource="{Binding Rows}"
+                       SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                       SelectedIndex="{Binding SelectedRowIndex, Mode=TwoWay}"
+                       MinWidth="1170"
+                       HorizontalAlignment="Left"
+                       CornerRadius="0"
+                       BorderThickness="0"
+                       CanUserResizeColumns="True"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                       ScrollViewer.VerticalScrollBarVisibility="Auto">
+
+                <TableView.Columns>
+
+                    <TableViewColumn Header="uid"
+                                     Width="90"
+                                     Binding="{Binding Uid}" />
+
+                    <TableViewColumn Header="id"
+                                     Width="170"
+                                     Binding="{Binding Id}" />
+
+                    <TableViewColumn Header="scene"
+                                     Width="150"
+                                     Binding="{Binding SceneId}" />
+
+                    <TableViewColumn Header="character"
+                                     Width="120"
+                                     Binding="{Binding CharacterName}" />
+
+                    <TableViewColumn Header="display"
+                                     Width="90"
+                                     Binding="{Binding DisplayTypeText}" />
+
+                    <TableViewColumn Header="flow"
+                                     Width="90"
+                                     Binding="{Binding FlowTypeText}" />
+
+                    <TableViewColumn Header="default_text"
+                                     Width="260"
+                                     Binding="{Binding DefaultText}" />
+
+                    <TableViewColumn Header="once"
+                                     Width="70"
+                                     Binding="{Binding Once}" />
+
+                    <TableViewColumn Header="status"
+                                     Width="90"
+                                     Binding="{Binding StatusText}" />
+
+                </TableView.Columns>
+
+            </TableView>
+
+        </ScrollViewer>
+
+    </Grid>
+
+</UserControl>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
+using System.Collections.ObjectModel;
+using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using YNarrative.Avalonia.Models;
@@ -26,6 +27,11 @@ public partial class ProjectViewModel : ViewModelBase
         _logService = logService;
         
         projectSession.ProjectOpened += OnProjectOpened;
+        
+        foreach (EnumOption<Locale> option in LocaleOptions)
+        {
+            SupportedLocaleOptions.Add(new LocaleSelectionViewModel(option.Value, option.DisplayName));
+        }
     }
     
     // ================================================================================
@@ -40,6 +46,8 @@ public partial class ProjectViewModel : ViewModelBase
         new(Locale.JaJp, "日本語"),
         new(Locale.KoKr, "한국어")
     ];
+    
+    public ObservableCollection<LocaleSelectionViewModel> SupportedLocaleOptions { get; } = new();
     
     public IReadOnlyList<EnumOption<OutputFormat>> OutputFormatOptions { get; } =
     [
@@ -114,6 +122,18 @@ public partial class ProjectViewModel : ViewModelBase
             projectInfo.RuntimeLayout = RuntimeLayout!.Value;
             projectInfo.BinaryLayout = BinaryLayout!.Value;
             projectInfo.Description = Description.Trim();
+            
+            List<Locale> supportedLocales = SupportedLocaleOptions
+                .Where(option => option.IsSelected)
+                .Select(option => option.Value)
+                .ToList();
+
+            if (!supportedLocales.Contains(projectInfo.DefaultLocale))
+            {
+                supportedLocales.Add(projectInfo.DefaultLocale);
+            }
+
+            projectInfo.SupportedLocales = supportedLocales;
 
             _projectService.SaveProject();
             StatusText = "项目已保存";
@@ -124,6 +144,23 @@ public partial class ProjectViewModel : ViewModelBase
             _logService.Error($"保存失败：{e.Message}");
         }
     }
+    
+    partial void OnDefaultLocaleChanged(EnumOption<Locale>? value)
+    {
+        foreach (LocaleSelectionViewModel option in SupportedLocaleOptions)
+        {
+            option.IsDefault = value is not null && option.Value == value.Value;
+
+            if (option.IsDefault)
+            {
+                option.IsSelected = true;
+            }
+        }
+    }
+    
+    // ================================================================================
+    // 私有方法
+    // ================================================================================
     
     private void OnProjectOpened()
     {
@@ -136,6 +173,11 @@ public partial class ProjectViewModel : ViewModelBase
         RuntimeLayout = FindOption(RuntimeLayoutOptions, projectInfo.RuntimeLayout);
         BinaryLayout = FindOption(BinaryLayoutOptions, projectInfo.BinaryLayout);
         Description = projectInfo.Description;
+        
+        foreach (LocaleSelectionViewModel option in SupportedLocaleOptions)
+        {
+            option.IsSelected = projectInfo.SupportedLocales.Contains(option.Value);
+        }
         
         OnPropertyChanged(nameof(CreateTime));
         

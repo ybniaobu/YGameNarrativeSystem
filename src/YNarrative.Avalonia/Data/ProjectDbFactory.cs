@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Runtime.CompilerServices;
 using Microsoft.Data.Sqlite;
@@ -117,6 +117,7 @@ public sealed class ProjectDbFactory
                 author          TEXT NOT NULL,
                 version         TEXT NOT NULL DEFAULT '0.0.0',
                 default_locale  TEXT NOT NULL,
+                locale          TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(locale)),
                 output_format   TEXT NOT NULL CHECK (output_format IN ('json', 'sqlite', 'binary')),
                 runtime_layout  TEXT NOT NULL CHECK (runtime_layout IN ('adjacency', 'csr')),
                 binary_layout   TEXT NOT NULL CHECK (binary_layout IN ('edge_set', 'csr')),
@@ -133,6 +134,83 @@ public sealed class ProjectDbFactory
                 note          TEXT NOT NULL,
                 status        TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'review', 'pending', 'done')),
                 updated_at    TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS characters (
+                uid          INTEGER PRIMARY KEY,
+                id           TEXT NOT NULL UNIQUE,
+                name         TEXT NOT NULL,
+                name_locale  TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(name_locale)),
+                color        TEXT NOT NULL,
+                description  TEXT NOT NULL,
+                type         TEXT NOT NULL DEFAULT 'npc'
+                             CHECK (type IN ('player', 'main', 'supporting', 'npc', 'extra', 'narrator', 'system')),
+                note         TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS scenes (
+                uid           INTEGER PRIMARY KEY,
+                chapter_uid   INTEGER NOT NULL REFERENCES chapters(uid) ON DELETE CASCADE,
+                id            TEXT NOT NULL UNIQUE,
+                entry_line    INTEGER,
+                title         TEXT NOT NULL,
+                type          TEXT NOT NULL DEFAULT 'main'
+                              CHECK (type IN ('main', 'side', 'bond', 'event', 'ambient', 'passerby', 'shop', 'tutorial', 'cutscene')),
+                description   TEXT NOT NULL,
+                note          TEXT NOT NULL,
+                color         TEXT NOT NULL,
+                pos_x         REAL NOT NULL DEFAULT 0,
+                pos_y         REAL NOT NULL DEFAULT 0,
+                status        TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'review', 'pending', 'done'))
+            );
+
+            CREATE TABLE IF NOT EXISTS scene_links (
+                uid          INTEGER PRIMARY KEY,
+                chapter_uid  INTEGER NOT NULL REFERENCES chapters(uid) ON DELETE CASCADE,
+                from_scene   INTEGER NOT NULL REFERENCES scenes(uid) ON DELETE CASCADE,
+                to_scene     INTEGER NOT NULL REFERENCES scenes(uid) ON DELETE CASCADE,
+                label        TEXT NOT NULL,
+                description  TEXT NOT NULL,
+                color        TEXT NOT NULL,
+                style        TEXT NOT NULL DEFAULT 'solid'
+                             CHECK (style IN ('solid', 'dashed', 'dotted')),
+                CHECK (from_scene <> to_scene)
+            );
+
+            CREATE TABLE IF NOT EXISTS lines (
+                uid             INTEGER PRIMARY KEY,
+                id              TEXT NOT NULL UNIQUE,
+                chapter_uid     INTEGER NOT NULL REFERENCES chapters(uid) ON DELETE CASCADE,
+                scene_uid       INTEGER NOT NULL REFERENCES scenes(uid) ON DELETE CASCADE,
+                display_type    TEXT NOT NULL DEFAULT 'common'
+                                CHECK (display_type IN ('common', 'option', 'stage', 'event', 'comment')),
+                flow_type       TEXT NOT NULL DEFAULT 'next'
+                                CHECK (flow_type IN ('next', 'choice', 'random', 'end')),
+                character_uid   INTEGER REFERENCES characters(uid) ON DELETE RESTRICT,
+                default_text    TEXT NOT NULL DEFAULT '',
+                once            INTEGER NOT NULL DEFAULT 0 CHECK (once IN (0, 1)),
+                visible_if      TEXT NOT NULL DEFAULT '',
+                enabled_if      TEXT NOT NULL DEFAULT '',
+                note            TEXT NOT NULL DEFAULT '',
+                color           TEXT NOT NULL DEFAULT '',
+                pos_x           REAL NOT NULL DEFAULT 0,
+                pos_y           REAL NOT NULL DEFAULT 0,
+                status          TEXT NOT NULL DEFAULT 'draft'
+                                CHECK (status IN ('draft', 'review', 'pending', 'done'))
+            );
+
+            CREATE TABLE IF NOT EXISTS line_links (
+                uid          INTEGER PRIMARY KEY,
+                chapter_uid  INTEGER NOT NULL REFERENCES chapters(uid) ON DELETE CASCADE,
+                scene_uid    INTEGER NOT NULL REFERENCES scenes(uid) ON DELETE CASCADE,
+                from_line    INTEGER NOT NULL REFERENCES lines(uid) ON DELETE CASCADE,
+                to_line      INTEGER NOT NULL REFERENCES lines(uid) ON DELETE CASCADE,
+                seq          INTEGER NOT NULL CHECK (seq >= 1),
+                label        TEXT NOT NULL,
+                note         TEXT NOT NULL,
+                style        TEXT NOT NULL DEFAULT 'solid'
+                             CHECK (style IN ('solid', 'dashed', 'dotted')),
+                UNIQUE (from_line, seq)
             );
             """;
 

@@ -5,7 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using YNarrative.Avalonia.Models;
 using YNarrative.Avalonia.Services;
 
-namespace YNarrative.Avalonia.Commands;
+namespace YNarrative.Avalonia.ViewModels.Commands;
 
 /// <summary>
 /// 提供项目的新建、打开和关闭命令。

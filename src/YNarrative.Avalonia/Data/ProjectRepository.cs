@@ -1,4 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
 using System.Globalization;
 using Microsoft.Data.Sqlite;
 using YNarrative.Avalonia.Models;
@@ -26,6 +29,7 @@ public sealed class ProjectRepository
                 author,
                 version,
                 default_locale,
+                locale,
                 output_format,
                 runtime_layout,
                 binary_layout,
@@ -38,6 +42,7 @@ public sealed class ProjectRepository
                 $author,
                 $version,
                 $defaultLocale,
+                $locale,
                 $outputFormat,
                 $runtimeLayout,
                 $binaryLayout,
@@ -74,6 +79,7 @@ public sealed class ProjectRepository
                 author,
                 version,
                 default_locale,
+                locale,
                 output_format,
                 runtime_layout,
                 binary_layout,
@@ -96,11 +102,17 @@ public sealed class ProjectRepository
         projectInfo.Author = reader.GetString(1);
         projectInfo.Version = reader.GetString(2);
         projectInfo.DefaultLocale = LocaleExtensions.Parse(reader.GetString(3));
-        projectInfo.OutputFormat = OutputFormatExtensions.Parse(reader.GetString(4));
-        projectInfo.RuntimeLayout = RuntimeLayoutExtensions.Parse(reader.GetString(5));
-        projectInfo.BinaryLayout = BinaryLayoutExtensions.Parse(reader.GetString(6));
-        projectInfo.Description = reader.GetString(7);
-        projectInfo.CreateTime = DateTimeOffset.Parse(reader.GetString(8),
+        
+        List<string> locale = JsonSerializer.Deserialize<List<string>>(reader.GetString(4)) ?? [];
+        projectInfo.SupportedLocales = locale
+            .Select(LocaleExtensions.Parse)
+            .ToList();
+        
+        projectInfo.OutputFormat = OutputFormatExtensions.Parse(reader.GetString(5));
+        projectInfo.RuntimeLayout = RuntimeLayoutExtensions.Parse(reader.GetString(6));
+        projectInfo.BinaryLayout = BinaryLayoutExtensions.Parse(reader.GetString(7));
+        projectInfo.Description = reader.GetString(8);
+        projectInfo.CreateTime = DateTimeOffset.Parse(reader.GetString(9),
             CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
     }
     
@@ -122,6 +134,7 @@ public sealed class ProjectRepository
                 author = $author,
                 version = $version,
                 default_locale = $defaultLocale,
+                locale = $locale,
                 output_format = $outputFormat,
                 runtime_layout = $runtimeLayout,
                 binary_layout = $binaryLayout,
@@ -154,5 +167,12 @@ public sealed class ProjectRepository
         command.Parameters.AddWithValue("$runtimeLayout", projectInfo.RuntimeLayout.ToStorageValue());
         command.Parameters.AddWithValue("$binaryLayout", projectInfo.BinaryLayout.ToStorageValue());
         command.Parameters.AddWithValue("$description", projectInfo.Description);
+        
+        string localeJson = JsonSerializer.Serialize(
+            projectInfo.SupportedLocales
+                .Select(locale => locale.ToStorageValue())
+                .ToList());
+        
+        command.Parameters.AddWithValue("$locale", localeJson);
     }
 }

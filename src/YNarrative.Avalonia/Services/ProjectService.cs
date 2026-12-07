@@ -19,12 +19,21 @@ public sealed class ProjectService
     
     private readonly ChapterRepository _chapterRepository;
     private readonly ProjectRepository _projectRepository;
+    private readonly CharacterRepository _characterRepository;
+    private readonly SceneRepository _sceneRepository;
+    private readonly SceneLinkRepository _sceneLinkRepository;
+    private readonly LineRepository _lineRepository;
+    private readonly LineLinkRepository _lineLinkRepository;
     
     private readonly ProjectSession _projectSession;
     private readonly TableData<ProjectInfo> _projectContext;
     private readonly TableData<EditorMetaInfo> _editorMetaContext;
     private readonly KeyedTableData<ChapterInfo> _chapterContext;
-    
+    private readonly KeyedTableData<CharacterInfo> _characterContext;
+    private readonly KeyedTableData<SceneInfo> _sceneContext;
+    private readonly TableData<SceneLinkInfo> _sceneLinkContext;
+    private readonly KeyedTableData<LineInfo> _lineContext;
+    private readonly TableData<LineLinkInfo> _lineLinkContext;
     
     public ProjectService(
         ProjectStorage projectStorage,
@@ -34,11 +43,21 @@ public sealed class ProjectService
         
         _projectRepository = projectStorage.ProjectRepository;
         _chapterRepository = projectStorage.ChapterRepository;
+        _characterRepository = projectStorage.CharacterRepository;
+        _sceneRepository = projectStorage.SceneRepository;
+        _sceneLinkRepository = projectStorage.SceneLinkRepository;
+        _lineRepository = projectStorage.LineRepository;
+        _lineLinkRepository = projectStorage.LineLinkRepository;
         
         _projectSession = projectSession;
         _projectContext = projectSession.ProjectContext;
         _editorMetaContext = projectSession.EditorMetaContext;
         _chapterContext = projectSession.ChapterContext;
+        _characterContext = projectSession.CharacterContext;
+        _sceneContext = projectSession.SceneContext;
+        _sceneLinkContext = projectSession.SceneLinkContext;
+        _lineContext = projectSession.LineContext;
+        _lineLinkContext = projectSession.LineLinkContext;
     }
     
     /// <summary>
@@ -82,6 +101,11 @@ public sealed class ProjectService
         _projectSession.ClearAllContexts();
         _projectRepository.Load(connection, _projectContext);
         _chapterRepository.Load(connection, _chapterContext);
+        _characterRepository.Load(connection, _characterContext);
+        _sceneRepository.Load(connection, _sceneContext);
+        _sceneLinkRepository.Load(connection, _sceneLinkContext);
+        _lineRepository.Load(connection, _lineContext);
+        _lineLinkRepository.Load(connection, _lineLinkContext);
         
         // 通知事件发生
         _projectSession.NotifyOpenProject();

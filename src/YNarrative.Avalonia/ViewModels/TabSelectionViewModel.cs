@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace YNarrative.Avalonia.ViewModels;
@@ -9,7 +9,7 @@ public partial class TabSelectionViewModel : ViewModelBase
     // Tab 数据
     // ================================================================================
     
-    public IReadOnlyList<string> TabTitles { get; } = ["项目", "数据表", "场景图", "节点图", "本地化", "烘焙"];
+    public string[] TabTitles { get; } = ["项目", "数据表", "场景图", "节点图", "本地化", "烘焙"];
     
     // ================================================================================
     // Tab 状态
@@ -19,6 +19,8 @@ public partial class TabSelectionViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(CurrentTabTitle))]
     [NotifyPropertyChangedFor(nameof(IsProjectTabSelected))]
     [NotifyPropertyChangedFor(nameof(IsDataTableTabSelected))]
+    [NotifyPropertyChangedFor(nameof(IsSceneGraphTabSelected))]
+    [NotifyPropertyChangedFor(nameof(IsNodeGraphTabSelected))]
     [NotifyPropertyChangedFor(nameof(IsPlaceholderTabSelected))]
     public partial int SelectedTabIndex { get; set; }
     
@@ -26,6 +28,8 @@ public partial class TabSelectionViewModel : ViewModelBase
     
     public bool IsProjectTabSelected => SelectedTabIndex == 0;
     public bool IsDataTableTabSelected => SelectedTabIndex == 1;
-    public bool IsPlaceholderTabSelected => SelectedTabIndex > 1;
+    public bool IsSceneGraphTabSelected => SelectedTabIndex == 2;
+    public bool IsNodeGraphTabSelected => SelectedTabIndex == 3;
+    public bool IsPlaceholderTabSelected => SelectedTabIndex > 3;
     
 }

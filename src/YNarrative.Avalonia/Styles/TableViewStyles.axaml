@@ -31,7 +31,7 @@
         <Setter Property="Background" Value="#F2F2F2" />
         <Setter Property="BorderBrush" Value="#D0D0D0" />
         <Setter Property="BorderThickness" Value="0,0,0,0" />
-        <Setter Property="Padding" Value="0" />
+        <Setter Property="Padding" Value="8,6" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 

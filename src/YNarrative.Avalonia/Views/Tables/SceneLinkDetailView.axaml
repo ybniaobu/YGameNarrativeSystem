@@ -1,0 +1,148 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tables="using:YNarrative.Avalonia.ViewModels.Tables"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DesignWidth="420"
+             d:DesignHeight="650"
+             x:Class="YNarrative.Avalonia.Views.Tables.SceneLinkDetailView"
+             x:DataType="tables:SceneLinkDetailViewModel">
+
+    <Grid>
+
+        <ScrollViewer IsVisible="{Binding HasSelectedRow}"
+                      VerticalScrollBarVisibility="Auto">
+
+            <StackPanel Spacing="16">
+
+                <TextBlock Text="场景连线详情"
+                           FontSize="20"
+                           FontWeight="SemiBold" />
+
+                <TextBlock Text="运行时数据"
+                           FontWeight="SemiBold"
+                           Foreground="#555555" />
+
+                <Grid ColumnDefinitions="100,*"
+                      RowDefinitions="Auto,Auto"
+                      RowSpacing="8">
+
+                    <TextBlock Grid.Row="0"
+                               Grid.Column="0"
+                               Text="UID"
+                               Foreground="#777777" />
+                    <TextBlock Grid.Row="0"
+                               Grid.Column="1"
+                               Text="{Binding Uid}" />
+
+                    <TextBlock Grid.Row="1"
+                               Grid.Column="0"
+                               Text="Chapter UID"
+                               Foreground="#777777" />
+                    <TextBlock Grid.Row="1"
+                               Grid.Column="1"
+                               Text="{Binding ChapterUid}" />
+
+                </Grid>
+
+                <Separator />
+
+                <TextBlock Text="编辑器数据"
+                           FontWeight="SemiBold"
+                           Foreground="#555555" />
+
+                <Grid ColumnDefinitions="100,*"
+                      RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                      RowSpacing="8">
+
+                    <TextBlock Grid.Row="0"
+                               Grid.Column="0"
+                               Text="From"
+                               Foreground="#777777" />
+                    <ComboBox Grid.Row="0"
+                              Grid.Column="1"
+                              ItemsSource="{Binding FromSceneOptions}"
+                              DisplayMemberBinding="{Binding DisplayName}"
+                              SelectedItem="{Binding SelectedFromScene, Mode=TwoWay}" />
+
+                    <TextBlock Grid.Row="1"
+                               Grid.Column="0"
+                               Text="To"
+                               Foreground="#777777" />
+                    <ComboBox Grid.Row="1"
+                              Grid.Column="1"
+                              ItemsSource="{Binding ToSceneOptions}"
+                              DisplayMemberBinding="{Binding DisplayName}"
+                              SelectedItem="{Binding SelectedToScene, Mode=TwoWay}" />
+
+                    <TextBlock Grid.Row="2"
+                               Grid.Column="0"
+                               Text="Label"
+                               Foreground="#777777" />
+                    <TextBox Grid.Row="2"
+                             Grid.Column="1"
+                             Text="{Binding Label, Mode=TwoWay}"
+                             HorizontalAlignment="Stretch" />
+
+                    <TextBlock Grid.Row="3"
+                               Grid.Column="0"
+                               Text="Description"
+                               Foreground="#777777" />
+                    <TextBox Grid.Row="3"
+                             Grid.Column="1"
+                             Text="{Binding Description, Mode=TwoWay}"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             MinHeight="100"
+                             HorizontalAlignment="Stretch" />
+
+                    <TextBlock Grid.Row="4"
+                               Grid.Column="0"
+                               Text="Color"
+                               Foreground="#777777" />
+                    <TextBox Grid.Row="4"
+                             Grid.Column="1"
+                             Text="{Binding Color, Mode=TwoWay}"
+                             HorizontalAlignment="Stretch" />
+
+                </Grid>
+
+                <Grid ColumnDefinitions="100,*"
+                      RowSpacing="8">
+
+                    <TextBlock Grid.Column="0"
+                               Text="Style"
+                               Foreground="#777777" />
+                    <ComboBox Grid.Column="1"
+                              ItemsSource="{Binding StyleOptions}"
+                              DisplayMemberBinding="{Binding DisplayName}"
+                              SelectedItem="{Binding StyleOption, Mode=TwoWay}" />
+
+                </Grid>
+
+                <Button Content="保存"
+                        Command="{Binding SaveCommand}"
+                        HorizontalAlignment="Stretch"
+                        Padding="24,8" />
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel IsVisible="{Binding !HasSelectedRow}"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Spacing="8">
+
+            <TextBlock Text="行详情"
+                       FontSize="20"
+                       FontWeight="SemiBold" />
+
+            <TextBlock Text="选中一行后显示"
+                       Foreground="#888888" />
+
+        </StackPanel>
+
+    </Grid>
+
+</UserControl>

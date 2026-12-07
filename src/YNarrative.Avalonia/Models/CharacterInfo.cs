@@ -1,4 +1,4 @@
-﻿namespace YNarrative.Avalonia.Models;
+namespace YNarrative.Avalonia.Models;
 
 /// <summary>
 /// 表示 <c>characters</c> 表中的一条角色记录。
@@ -9,10 +9,11 @@
 /// </remarks>
 public sealed class CharacterInfo : IKeyedEntity
 {
-    public long Uid { get; set; }
+    public long Uid { get; init; }
     public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string Color { get; set; } = string.Empty;
+    public CharacterType Type { get; set; } = CharacterType.Npc;
     public string Description { get; set; } = string.Empty;
     public string Note { get; set; } = string.Empty;
 }

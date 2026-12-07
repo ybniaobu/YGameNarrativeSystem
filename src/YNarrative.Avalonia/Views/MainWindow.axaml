@@ -74,8 +74,7 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="x:String">
                             <TextBlock Text="{Binding}"
-                                       Margin="16,7"
-                                       FontSize="13" />
+                                       Margin="16,7"/>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
 
@@ -103,6 +102,14 @@
                     
                     <Border IsVisible="{Binding TabSelection.IsDataTableTabSelected}">
                         <views:DataTableView DataContext="{Binding DataTable}" />
+                    </Border>
+
+                    <Border IsVisible="{Binding TabSelection.IsSceneGraphTabSelected}">
+                        <views:SceneGraphView DataContext="{Binding SceneGraph}" />
+                    </Border>
+
+                    <Border IsVisible="{Binding TabSelection.IsNodeGraphTabSelected}">
+                        <views:NodeGraphView DataContext="{Binding NodeGraph}" />
                     </Border>
 
                     <StackPanel IsVisible="{Binding TabSelection.IsPlaceholderTabSelected}"

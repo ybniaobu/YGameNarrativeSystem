@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Linq;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -74,17 +73,20 @@ public partial class ChapterTableRow : ObservableObject
 /// </summary>
 public partial class ChapterTableViewModel : ViewModelBase
 {
+    private readonly ProjectSession _projectSession;
     private readonly KeyedTableData<ChapterInfo> _chapterContext;
     
     private readonly ChapterService _chapterService;
     
     public ChapterTableViewModel(ProjectSession projectSession, ChapterService chapterService)
     {
+        _projectSession = projectSession;
         _chapterContext = projectSession.ChapterContext;
         
         _chapterService = chapterService;
         
-        projectSession.ProjectOpened += OnProjectOpened;
+        _projectSession.ProjectOpened += OnProjectOpened;
+        _projectSession.ProjectClosed += OnProjectClosed;
     }
     
     // ================================================================================
@@ -111,7 +113,7 @@ public partial class ChapterTableViewModel : ViewModelBase
     /// </summary>
     /// <remarks>
     /// 自动生成 <c>Uid</c> 和 <c>ch*</c> 格式的业务 ID，
-    /// 写入数据库后同步加入 <see cref="ProjectSession.ChapterContext"/> 和 <see cref="Rows"/>，并选中新行。
+    /// 写入数据库后同步写入 <see cref="ProjectSession.ChapterContext"/> 和 <see cref="Rows"/>，并选中新行。
     /// </remarks>
     [RelayCommand]
     private void AddChapter()
@@ -119,7 +121,7 @@ public partial class ChapterTableViewModel : ViewModelBase
         ChapterInfo chapter = new()
         {
             Uid = UidGenerator.CreateUid(),
-            Id = CreateNextChapterId(),
+            Id = NextChapterId(),
             Title = "新章节",
             Description = string.Empty,
             Note = string.Empty,
@@ -139,7 +141,7 @@ public partial class ChapterTableViewModel : ViewModelBase
     }
     
     /// <summary>
-    /// 删除选中的章节。
+    /// 删除当前选中的章节。
     /// </summary>
     /// <remarks>
     /// 删除顺序为数据库、上下文、表格行。
@@ -153,15 +155,13 @@ public partial class ChapterTableViewModel : ViewModelBase
         
         ChapterInfo? chapter = _chapterContext[selected.Id];
         if (chapter is null) return;
-        
-        int index = Rows.IndexOf(selected);
 
         _chapterService.DeleteChapter(chapter); // TODO：加入保存功能后，移出
         _chapterContext.Remove(chapter);
-        Rows.RemoveAt(index);
+        Rows.RemoveAt(SelectedRowIndex);
 
         // 如果删除的是最后一行，则选中前一行，否则选中当前行
-        SelectedRowIndex = Rows.Count == 0 ? -1 : Math.Min(index, Rows.Count - 1);
+        SelectedRowIndex = Rows.Count == 0 ? -1 : Math.Min(SelectedRowIndex, Rows.Count - 1);
     }
     
     // ================================================================================
@@ -169,21 +169,10 @@ public partial class ChapterTableViewModel : ViewModelBase
     // ================================================================================
     
     /// <summary>
-    /// 项目打开后初始化章节表格。
+    /// 项目打开后加载章节数据并重建显示表格行。
     /// </summary>
     private void OnProjectOpened()
     {
-        SelectedRowIndex = -1;
-        InitializeChapters();
-    }
-
-    /// <summary>
-    /// 根据当前章节上下文重新生成表格行。
-    /// </summary>
-    private void InitializeChapters()
-    {
-        Rows.Clear();
-        
         for (int i = 0; i < _chapterContext.Count; i++)
         {
             ChapterInfo chapter = _chapterContext[i];
@@ -192,10 +181,19 @@ public partial class ChapterTableViewModel : ViewModelBase
     }
     
     /// <summary>
+    /// 项目关闭后重置选中行，并清空显示章节表格。
+    /// </summary>
+    private void OnProjectClosed()
+    {
+        SelectedRowIndex = -1;
+        Rows.Clear();
+    }
+    
+    /// <summary>
     /// 创建下一个章节业务 ID。
     /// </summary>
     /// <returns>形如 <c>ch01</c> 的下一个章节业务 ID。</returns>
-    private string CreateNextChapterId()
+    private string NextChapterId()
     {
         int maxNumber = 0;
 

@@ -6,6 +6,12 @@
 
     <Application.Styles>
         <Fluent2Theme />
+        
+        <Style Selector="Window">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontFamily" Value="Inter" />
+        </Style>
+        
         <StyleInclude Source="avares://YNarrative.Avalonia/Styles/TableViewStyles.axaml" />
     </Application.Styles>
     

@@ -1,10 +1,10 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using YNarrative.Avalonia.Commands;
 using YNarrative.Avalonia.Data;
 using YNarrative.Avalonia.Services;
 using YNarrative.Avalonia.ViewModels;
+using YNarrative.Avalonia.ViewModels.Commands;
 using YNarrative.Avalonia.Views;
 
 namespace YNarrative.Avalonia;
@@ -28,6 +28,11 @@ public partial class App : Application
             
             ProjectService projectService = new(projectStorage, projectSession);
             ChapterService chapterService = new(projectStorage);
+            CharacterService characterService = new(projectStorage);
+            SceneService sceneService = new(projectStorage);
+            SceneLinkService sceneLinkService = new(projectStorage);
+            LineService lineService = new(projectStorage);
+            LineLinkService lineLinkService = new(projectStorage);
             
             LogService logService = new();
 
@@ -36,7 +41,12 @@ public partial class App : Application
                 projectSession,
                 projectService,
                 logService,
-                chapterService
+                chapterService,
+                characterService,
+                sceneService,
+                sceneLinkService,
+                lineService,
+                lineLinkService
             );
             
             window.DataContext = viewModel;
