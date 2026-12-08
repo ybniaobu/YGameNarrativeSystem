@@ -23,28 +23,28 @@ public partial class SceneLinkDetailViewModel : ViewModelBase
     private readonly SceneLinkTableViewModel _sceneLinkTable;
     private readonly KeyedTableData<SceneInfo> _sceneContext;
     private readonly TableData<SceneLinkInfo> _sceneLinkContext;
-    private readonly SceneLinkService _sceneLinkService;
+    private readonly SceneLinkDataService _sceneLinkDataService;
     private readonly LogService _logService;
 
     /// <summary>
     /// 初始化场景连线详情视图模型。
     /// </summary>
     /// <param name="sceneLinkTable">场景连线表格视图模型。</param>
-    /// <param name="projectSession">当前项目会话。</param>
-    /// <param name="sceneLinkService">场景连线持久化服务。</param>
+    /// <param name="projectSessionService">当前项目会话。</param>
+    /// <param name="sceneLinkDataService">场景连线持久化服务。</param>
     /// <param name="logService">日志服务。</param>
     public SceneLinkDetailViewModel(
         SceneLinkTableViewModel sceneLinkTable,
-        ProjectSession projectSession,
-        SceneLinkService sceneLinkService,
+        ProjectSessionService projectSessionService,
+        SceneLinkDataService sceneLinkDataService,
         LogService logService)
     {
         _sceneLinkTable = sceneLinkTable;
         _sceneLinkTable.PropertyChanged += OnSceneLinkTablePropertyChanged;
 
-        _sceneContext = projectSession.SceneContext;
-        _sceneLinkContext = projectSession.SceneLinkContext;
-        _sceneLinkService = sceneLinkService;
+        _sceneContext = projectSessionService.SceneData;
+        _sceneLinkContext = projectSessionService.SceneLinkData;
+        _sceneLinkDataService = sceneLinkDataService;
         _logService = logService;
     }
 
@@ -177,7 +177,7 @@ public partial class SceneLinkDetailViewModel : ViewModelBase
             sceneLink.Color = Color.Trim();
             sceneLink.Style = StyleOption?.Value ?? LinkStyle.Solid;
 
-            _sceneLinkService.UpdateSceneLink(sceneLink);
+            _sceneLinkDataService.UpdateSceneLink(sceneLink);
             selectedRow.Update(sceneLink, _sceneContext);
 
             _logService.Info("已保存");

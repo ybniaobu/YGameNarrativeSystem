@@ -19,21 +19,21 @@ public partial class CharacterDetailViewModel : ViewModelBase
     
     private readonly KeyedTableData<CharacterInfo> _characterContext;
     
-    private readonly CharacterService _characterService;
+    private readonly CharacterDataService _characterDataService;
     private readonly LogService _logService;
     
     public CharacterDetailViewModel(
         CharacterTableViewModel characterTable,
-        ProjectSession projectSession,
-        CharacterService characterService,
+        ProjectSessionService projectSessionService,
+        CharacterDataService characterDataService,
         LogService logService)
     {
         _characterTable = characterTable;
         _characterTable.PropertyChanged += OnCharacterTablePropertyChanged;
 
-        _characterContext = projectSession.CharacterContext;
+        _characterContext = projectSessionService.CharacterData;
         
-        _characterService = characterService;
+        _characterDataService = characterDataService;
         _logService = logService;
     }
     
@@ -108,7 +108,7 @@ public partial class CharacterDetailViewModel : ViewModelBase
             character.Description = Description.Trim();
             character.Note = Note.Trim();
 
-            _characterService.UpdateCharacter(character);  // TODO：加入保存功能后，移出
+            _characterDataService.UpdateCharacter(character);  // TODO：加入保存功能后，移出
             
             _characterContext.UpdateKey(character, oldId);
             SelectedRow.Update(character);

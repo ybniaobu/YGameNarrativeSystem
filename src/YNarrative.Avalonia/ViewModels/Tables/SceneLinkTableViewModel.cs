@@ -3,8 +3,8 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using YNarrative.Avalonia.Data;
 using YNarrative.Avalonia.Models;
+using YNarrative.Avalonia.Models.Utilities;
 using YNarrative.Avalonia.Services;
 
 namespace YNarrative.Avalonia.ViewModels.Tables;
@@ -122,29 +122,29 @@ public partial class SceneLinkTableRow : ObservableObject
 /// </summary>
 public partial class SceneLinkTableViewModel : ViewModelBase
 {
-    private readonly ProjectSession _projectSession;
+    private readonly ProjectSessionService _projectSessionService;
     private readonly KeyedTableData<ChapterInfo> _chapterContext;
     private readonly KeyedTableData<SceneInfo> _sceneContext;
     private readonly TableData<SceneLinkInfo> _sceneLinkContext;
-    private readonly SceneLinkService _sceneLinkService;
+    private readonly SceneLinkDataService _sceneLinkDataService;
 
     /// <summary>
     /// 初始化场景连线表格视图模型。
     /// </summary>
-    /// <param name="projectSession">当前项目会话。</param>
-    /// <param name="sceneLinkService">场景连线持久化服务。</param>
+    /// <param name="projectSessionService">当前项目会话。</param>
+    /// <param name="sceneLinkDataService">场景连线持久化服务。</param>
     public SceneLinkTableViewModel(
-        ProjectSession projectSession,
-        SceneLinkService sceneLinkService)
+        ProjectSessionService projectSessionService,
+        SceneLinkDataService sceneLinkDataService)
     {
-        _projectSession = projectSession;
-        _chapterContext = projectSession.ChapterContext;
-        _sceneContext = projectSession.SceneContext;
-        _sceneLinkContext = projectSession.SceneLinkContext;
-        _sceneLinkService = sceneLinkService;
+        _projectSessionService = projectSessionService;
+        _chapterContext = projectSessionService.ChapterData;
+        _sceneContext = projectSessionService.SceneData;
+        _sceneLinkContext = projectSessionService.SceneLinkData;
+        _sceneLinkDataService = sceneLinkDataService;
 
-        _projectSession.ProjectOpened += OnProjectOpened;
-        _projectSession.ProjectClosed += OnProjectClosed;
+        _projectSessionService.ProjectOpened += OnProjectOpened;
+        _projectSessionService.ProjectClosed += OnProjectClosed;
     }
 
     /// <summary>
@@ -253,10 +253,7 @@ public partial class SceneLinkTableViewModel : ViewModelBase
             Style = LinkStyle.Solid
         };
 
-        if (!_sceneLinkService.AddSceneLink(sceneLink))
-        {
-            return;
-        }
+        _sceneLinkDataService.AddSceneLink(sceneLink); // TODO：加入保存功能后，移出
 
         _sceneLinkContext.Add(sceneLink);
 
@@ -288,7 +285,7 @@ public partial class SceneLinkTableViewModel : ViewModelBase
 
         int index = Rows.IndexOf(selected);
 
-        _sceneLinkService.DeleteSceneLink(sceneLink);
+        _sceneLinkDataService.DeleteSceneLink(sceneLink);
         _sceneLinkContext.Remove(sceneLink);
         Rows.RemoveAt(index);
 

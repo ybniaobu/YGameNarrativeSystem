@@ -2,8 +2,8 @@ using System;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using YNarrative.Avalonia.Data;
 using YNarrative.Avalonia.Models;
+using YNarrative.Avalonia.Models.Utilities;
 using YNarrative.Avalonia.Services;
 
 namespace YNarrative.Avalonia.ViewModels.Tables;
@@ -71,19 +71,19 @@ public partial class CharacterTableRow : ObservableObject
 /// </summary>
 public partial class CharacterTableViewModel : ViewModelBase
 {
-    private readonly ProjectSession _projectSession;
+    private readonly ProjectSessionService _projectSessionService;
     private readonly KeyedTableData<CharacterInfo> _characterContext;
-    private readonly CharacterService _characterService;
+    private readonly CharacterDataService _characterDataService;
     
-    public CharacterTableViewModel(ProjectSession projectSession, CharacterService characterService)
+    public CharacterTableViewModel(ProjectSessionService projectSessionService, CharacterDataService characterDataService)
     {
-        _projectSession = projectSession;
-        _characterContext = projectSession.CharacterContext;
+        _projectSessionService = projectSessionService;
+        _characterContext = projectSessionService.CharacterData;
         
-        _characterService = characterService;
+        _characterDataService = characterDataService;
 
-        _projectSession.ProjectOpened += OnProjectOpened;
-        _projectSession.ProjectClosed += OnProjectClosed;
+        _projectSessionService.ProjectOpened += OnProjectOpened;
+        _projectSessionService.ProjectClosed += OnProjectClosed;
     }
     
     // ================================================================================
@@ -110,7 +110,7 @@ public partial class CharacterTableViewModel : ViewModelBase
     /// </summary>
     /// <remarks>
     /// 自动生成 <c>Uid</c> 和 <c>char_XXXX</c> 格式的业务 ID，
-    /// 写入数据库后同步写入 <see cref="ProjectSession.ChapterContext"/> 和 <see cref="Rows"/>，并选中新行。
+    /// 写入数据库后同步写入 <see cref="ProjectSessionService.ChapterData"/> 和 <see cref="Rows"/>，并选中新行。
     /// </remarks>
     [RelayCommand]
     private void AddCharacter()
@@ -126,10 +126,7 @@ public partial class CharacterTableViewModel : ViewModelBase
             Note = string.Empty
         };
 
-        if (!_characterService.AddCharacter(character)) // TODO：加入保存功能后，移出
-        {
-            return;
-        }
+        _characterDataService.AddCharacter(character); // TODO：加入保存功能后，移出
 
         _characterContext.Add(character);
         CharacterTableRow row = new(character);
@@ -153,7 +150,7 @@ public partial class CharacterTableViewModel : ViewModelBase
         CharacterInfo? character = _characterContext[selected.Id];
         if (character is null) return;
 
-        _characterService.DeleteCharacter(character);
+        _characterDataService.DeleteCharacter(character);
         _characterContext.Remove(character);
         Rows.RemoveAt(SelectedRowIndex);
 

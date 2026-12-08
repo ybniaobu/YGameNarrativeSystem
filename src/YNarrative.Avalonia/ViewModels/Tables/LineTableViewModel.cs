@@ -3,8 +3,8 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using YNarrative.Avalonia.Data;
 using YNarrative.Avalonia.Models;
+using YNarrative.Avalonia.Models.Utilities;
 using YNarrative.Avalonia.Services;
 
 namespace YNarrative.Avalonia.ViewModels.Tables;
@@ -110,24 +110,24 @@ public partial class LineTableRow : ObservableObject
 
 public partial class LineTableViewModel : ViewModelBase
 {
-    private readonly ProjectSession _projectSession;
+    private readonly ProjectSessionService _projectSessionService;
     private readonly KeyedTableData<ChapterInfo> _chapterContext;
     private readonly KeyedTableData<SceneInfo> _sceneContext;
     private readonly KeyedTableData<CharacterInfo> _characterContext;
     private readonly KeyedTableData<LineInfo> _lineContext;
-    private readonly LineService _lineService;
+    private readonly LineDataService _lineDataService;
 
-    public LineTableViewModel(ProjectSession projectSession, LineService lineService)
+    public LineTableViewModel(ProjectSessionService projectSessionService, LineDataService lineDataService)
     {
-        _projectSession = projectSession;
-        _chapterContext = projectSession.ChapterContext;
-        _sceneContext = projectSession.SceneContext;
-        _characterContext = projectSession.CharacterContext;
-        _lineContext = projectSession.LineContext;
-        _lineService = lineService;
+        _projectSessionService = projectSessionService;
+        _chapterContext = projectSessionService.ChapterData;
+        _sceneContext = projectSessionService.SceneData;
+        _characterContext = projectSessionService.CharacterData;
+        _lineContext = projectSessionService.LineData;
+        _lineDataService = lineDataService;
 
-        _projectSession.ProjectOpened += OnProjectOpened;
-        _projectSession.ProjectClosed += OnProjectClosed;
+        _projectSessionService.ProjectOpened += OnProjectOpened;
+        _projectSessionService.ProjectClosed += OnProjectClosed;
     }
 
     public ObservableCollection<LineTableRow> Rows { get; } = new();
@@ -196,7 +196,7 @@ public partial class LineTableViewModel : ViewModelBase
         LineInfo line = new()
         {
             Uid = UidGenerator.CreateUid(),
-            Id = NextLineId(chapter.Id),
+            Id = NextLineId(scene.Id),
             ChapterUid = chapter.Uid,
             SceneUid = scene.Uid,
             DisplayType = LineDisplayType.Common,
@@ -213,10 +213,7 @@ public partial class LineTableViewModel : ViewModelBase
             Status = Status.Draft
         };
 
-        if (!_lineService.AddLine(line))
-        {
-            return;
-        }
+        _lineDataService.AddLine(line); // TODO：加入保存功能后，移出
 
         _lineContext.Add(line);
 
@@ -244,7 +241,7 @@ public partial class LineTableViewModel : ViewModelBase
 
         int index = Rows.IndexOf(selected);
 
-        _lineService.DeleteLine(line);
+        _lineDataService.DeleteLine(line);
         _lineContext.Remove(line);
         Rows.RemoveAt(index);
 
@@ -333,9 +330,9 @@ public partial class LineTableViewModel : ViewModelBase
         }
     }
 
-    private string NextLineId(string chapterId)
+    private string NextLineId(string sceneId)
     {
-        string prefix = $"{chapterId}_l";
+        string prefix = $"{sceneId}_l";
         int maxNumber = 0;
 
         for (int i = 0; i < _lineContext.Count; i++)

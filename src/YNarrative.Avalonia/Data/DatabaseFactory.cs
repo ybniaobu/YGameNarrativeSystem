@@ -8,17 +8,17 @@ namespace YNarrative.Avalonia.Data;
 /// <summary>
 /// 项目数据库工厂类，用于创建和管理 SQLite 数据库连接
 /// </summary>
-public sealed class ProjectDbFactory
+public sealed class DatabaseFactory
 {
-    private string? _projectDbPath;
+    private string? _projectDatabasePath;
     
     /// <summary>
     /// 设置项目数据库路径
     /// </summary>
-    /// <param name="dbPath">数据库路径</param>
-    public void SetProjectDbPath(string? dbPath)
+    /// <param name="databasePath">数据库路径</param>
+    public void SetProjectDbPath(string? databasePath)
     {
-        _projectDbPath = dbPath;
+        _projectDatabasePath = databasePath;
     }
     
     /// <summary>
@@ -29,43 +29,43 @@ public sealed class ProjectDbFactory
     /// <exception cref="InvalidOperationException">没有打开过项目数据库路径</exception>
     public SqliteConnection OpenConnection(SqliteOpenMode mode)
     {
-        if (string.IsNullOrWhiteSpace(_projectDbPath))
+        if (string.IsNullOrWhiteSpace(_projectDatabasePath))
         {
             throw new InvalidOperationException("没有打开项目。");
         }
         
-        return InternalOpenConnection(_projectDbPath, mode);
+        return InternalOpenConnection(_projectDatabasePath, mode);
     }
     
     /// <summary>
     /// 打开 SQLite 数据库连接
     /// </summary>
-    /// <param name="dbPath">数据库路径</param>
+    /// <param name="databasePath">数据库路径</param>
     /// <param name="mode">打开模式</param>
     /// <returns>SQLite 连接对象</returns>
     /// <exception cref="ArgumentException">数据库路径不能为空</exception>
-    public SqliteConnection OpenConnection(string? dbPath, SqliteOpenMode mode)
+    public SqliteConnection OpenConnection(string? databasePath, SqliteOpenMode mode)
     {
-        if (string.IsNullOrWhiteSpace(dbPath))
+        if (string.IsNullOrWhiteSpace(databasePath))
         {
-            throw new ArgumentException("数据库路径不能为空。", nameof(dbPath));
+            throw new ArgumentException("数据库路径不能为空。", nameof(databasePath));
         }
         
-        return InternalOpenConnection(dbPath, mode);
+        return InternalOpenConnection(databasePath, mode);
     }
     
     /// <summary>
     /// 内部方法：打开 SQLite 数据库连接
     /// </summary>
-    /// <param name="dbPath">数据库路径</param>
+    /// <param name="databasePath">数据库路径</param>
     /// <param name="mode">打开模式</param>
     /// <returns>SQLite 连接对象</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private SqliteConnection InternalOpenConnection(string dbPath, SqliteOpenMode mode)
+    private SqliteConnection InternalOpenConnection(string databasePath, SqliteOpenMode mode)
     {
         SqliteConnectionStringBuilder builder = new()
         {
-            DataSource = dbPath,
+            DataSource = databasePath,
             Mode = mode
         };
 
@@ -84,7 +84,6 @@ public sealed class ProjectDbFactory
     /// <br/> 5. 设置 WAL 自动检查点为 1000 次写入（默认值为 1000）
     /// </summary>
     /// <param name="connection">SQLite 连接对象</param>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void ApplyPragmas(SqliteConnection connection)
     {
         using SqliteCommand command = connection.CreateCommand();
@@ -212,6 +211,21 @@ public sealed class ProjectDbFactory
                              CHECK (style IN ('solid', 'dashed', 'dotted')),
                 UNIQUE (from_line, seq)
             );
+
+            CREATE INDEX IF NOT EXISTS idx_scenes_chapter       ON scenes(chapter_uid);
+            -- CREATE INDEX IF NOT EXISTS idx_scenes_entry         ON scenes(entry_line);
+            CREATE INDEX IF NOT EXISTS idx_scene_links_chapter  ON scene_links(chapter_uid);
+            CREATE INDEX IF NOT EXISTS idx_scene_links_from     ON scene_links(from_scene);
+            CREATE INDEX IF NOT EXISTS idx_scene_links_to       ON scene_links(to_scene);
+
+            CREATE INDEX IF NOT EXISTS idx_lines_chapter        ON lines(chapter_uid);
+            CREATE INDEX IF NOT EXISTS idx_lines_scene          ON lines(scene_uid);
+            CREATE INDEX IF NOT EXISTS idx_lines_character      ON lines(character_uid);
+            -- CREATE INDEX IF NOT EXISTS idx_lines_visible        ON lines(visible_if);
+            -- CREATE INDEX IF NOT EXISTS idx_lines_enabled        ON lines(enabled_if);
+            CREATE INDEX IF NOT EXISTS idx_line_links_chapter   ON line_links(chapter_uid);
+            CREATE INDEX IF NOT EXISTS idx_line_links_scene     ON line_links(scene_uid);
+            CREATE INDEX IF NOT EXISTS idx_line_links_to        ON line_links(to_line);
             """;
 
         command.ExecuteNonQuery();
@@ -222,7 +236,7 @@ public sealed class ProjectDbFactory
     /// </summary>
     /// <param name="connection">SQLite 连接对象</param>
     /// <exception cref="InvalidOperationException">非项目数据库</exception>
-    public void ValidateDb(SqliteConnection connection)
+    public void ValidateDatabase(SqliteConnection connection)
     {
         using SqliteCommand command = connection.CreateCommand();
         command.CommandText = "PRAGMA application_id;";
@@ -240,7 +254,7 @@ public sealed class ProjectDbFactory
     /// <remarks>
     /// 先截断 WAL，再执行 VACUUM 回收空间，最后执行 PRAGMA optimize 更新查询统计信息。
     /// </remarks>
-    public void OptimizeDb()
+    public void OptimizeDatabase()
     {
         using SqliteConnection connection = OpenConnection(SqliteOpenMode.ReadWrite);
         using SqliteCommand command = connection.CreateCommand();
@@ -258,13 +272,13 @@ public sealed class ProjectDbFactory
     /// <summary>
     /// 删除项目数据库文件及相关的 WAL、SHM、journal 文件
     /// </summary>
-    /// <param name="dbPath">数据库文件路径</param>
-    public void DeleteDbFiles(string dbPath)
+    /// <param name="databasePath">数据库文件路径</param>
+    public void DeleteDatabaseFiles(string databasePath)
     {
         SqliteConnection.ClearAllPools(); // 清除连接池，确保没有连接占用数据库文件
-        File.Delete(dbPath);
-        File.Delete($"{dbPath}-wal");
-        File.Delete($"{dbPath}-shm");
-        File.Delete($"{dbPath}-journal");
+        File.Delete(databasePath);
+        File.Delete($"{databasePath}-wal");
+        File.Delete($"{databasePath}-shm");
+        File.Delete($"{databasePath}-journal");
     }
 }

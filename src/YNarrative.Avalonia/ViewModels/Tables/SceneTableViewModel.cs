@@ -3,8 +3,8 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using YNarrative.Avalonia.Data;
 using YNarrative.Avalonia.Models;
+using YNarrative.Avalonia.Models.Utilities;
 using YNarrative.Avalonia.Services;
 
 namespace YNarrative.Avalonia.ViewModels.Tables;
@@ -93,27 +93,27 @@ public partial class SceneTableRow : ObservableObject
 /// </summary>
 public partial class SceneTableViewModel : ViewModelBase
 {
-    private readonly ProjectSession _projectSession;
+    private readonly ProjectSessionService _projectSessionService;
     private readonly KeyedTableData<ChapterInfo> _chapterContext;
     private readonly KeyedTableData<SceneInfo> _sceneContext;
-    private readonly SceneService _sceneService;
+    private readonly SceneDataService _sceneDataService;
 
     /// <summary>
     /// 初始化场景表格视图模型。
     /// </summary>
-    /// <param name="projectSession">当前项目会话。</param>
-    /// <param name="sceneService">场景持久化服务。</param>
+    /// <param name="projectSessionService">当前项目会话。</param>
+    /// <param name="sceneDataService">场景持久化服务。</param>
     public SceneTableViewModel(
-        ProjectSession projectSession,
-        SceneService sceneService)
+        ProjectSessionService projectSessionService,
+        SceneDataService sceneDataService)
     {
-        _projectSession = projectSession;
-        _chapterContext = projectSession.ChapterContext;
-        _sceneContext = projectSession.SceneContext;
-        _sceneService = sceneService;
+        _projectSessionService = projectSessionService;
+        _chapterContext = projectSessionService.ChapterData;
+        _sceneContext = projectSessionService.SceneData;
+        _sceneDataService = sceneDataService;
 
-        _projectSession.ProjectOpened += OnProjectOpened;
-        _projectSession.ProjectClosed += OnProjectClosed;
+        _projectSessionService.ProjectOpened += OnProjectOpened;
+        _projectSessionService.ProjectClosed += OnProjectClosed;
     }
 
     /// <summary>
@@ -218,10 +218,7 @@ public partial class SceneTableViewModel : ViewModelBase
             Status = Status.Draft
         };
 
-        if (!_sceneService.AddScene(scene))
-        {
-            return;
-        }
+        _sceneDataService.AddScene(scene); // TODO：加入保存功能后，移出
 
         _sceneContext.Add(scene);
 
@@ -256,7 +253,7 @@ public partial class SceneTableViewModel : ViewModelBase
 
         int index = Rows.IndexOf(selected);
 
-        _sceneService.DeleteScene(scene);
+        _sceneDataService.DeleteScene(scene);
         _sceneContext.Remove(scene);
         Rows.RemoveAt(index);
 

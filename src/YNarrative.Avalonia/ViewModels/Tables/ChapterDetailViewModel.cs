@@ -19,21 +19,21 @@ public partial class ChapterDetailViewModel : ViewModelBase
     
     private readonly KeyedTableData<ChapterInfo> _chapterContext;
     
-    private readonly ChapterService _chapterService;
+    private readonly ChapterDataService _chapterDataService;
     private readonly LogService _logService;
     
     public ChapterDetailViewModel(
         ChapterTableViewModel chapterTable, 
-        ProjectSession projectSession, 
-        ChapterService chapterService, 
+        ProjectSessionService projectSessionService, 
+        ChapterDataService chapterDataService, 
         LogService logService)
     {
         _chapterTable = chapterTable;
         _chapterTable.PropertyChanged += OnChapterTablePropertyChanged;
         
-        _chapterContext = projectSession.ChapterContext;
+        _chapterContext = projectSessionService.ChapterData;
         
-        _chapterService = chapterService;
+        _chapterDataService = chapterDataService;
         _logService = logService;
     }
     
@@ -104,7 +104,7 @@ public partial class ChapterDetailViewModel : ViewModelBase
             chapter.Status = ChapterStatus?.Value ?? Status.Draft;
             chapter.UpdatedAt = DateTimeOffset.UtcNow;
             
-            _chapterService.UpdateChapter(chapter); // TODO：加入保存功能后，移出
+            _chapterDataService.UpdateChapter(chapter); // TODO：加入保存功能后，移出
             
             _chapterContext.UpdateKey(chapter, oldId);
             SelectedRow.Update(chapter);

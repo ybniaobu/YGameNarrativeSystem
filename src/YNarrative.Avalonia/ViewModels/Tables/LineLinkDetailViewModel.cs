@@ -18,20 +18,20 @@ public partial class LineLinkDetailViewModel : ViewModelBase
     private readonly LineLinkTableViewModel _lineLinkTable;
     private readonly KeyedTableData<LineInfo> _lineContext;
     private readonly TableData<LineLinkInfo> _lineLinkContext;
-    private readonly LineLinkService _lineLinkService;
+    private readonly LineLinkDataService _lineLinkDataService;
     private readonly LogService _logService;
 
     public LineLinkDetailViewModel(
         LineLinkTableViewModel lineLinkTable,
-        ProjectSession projectSession,
-        LineLinkService lineLinkService,
+        ProjectSessionService projectSessionService,
+        LineLinkDataService lineLinkDataService,
         LogService logService)
     {
         _lineLinkTable = lineLinkTable;
         _lineLinkTable.PropertyChanged += OnLineLinkTablePropertyChanged;
-        _lineContext = projectSession.LineContext;
-        _lineLinkContext = projectSession.LineLinkContext;
-        _lineLinkService = lineLinkService;
+        _lineContext = projectSessionService.LineData;
+        _lineLinkContext = projectSessionService.LineLinkData;
+        _lineLinkDataService = lineLinkDataService;
         _logService = logService;
     }
 
@@ -114,7 +114,7 @@ public partial class LineLinkDetailViewModel : ViewModelBase
             lineLink.Label = Label.Trim();
             lineLink.Note = Note.Trim();
 
-            _lineLinkService.UpdateLineLink(lineLink);
+            _lineLinkDataService.UpdateLineLink(lineLink);
             selected.Update(lineLink, _lineContext);
 
             _logService.Info("已保存");

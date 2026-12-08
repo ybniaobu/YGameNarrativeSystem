@@ -17,21 +17,21 @@ public partial class LineDetailViewModel : ViewModelBase
     private readonly KeyedTableData<SceneInfo> _sceneContext;
     private readonly KeyedTableData<CharacterInfo> _characterContext;
     private readonly KeyedTableData<LineInfo> _lineContext;
-    private readonly LineService _lineService;
+    private readonly LineDataService _lineDataService;
     private readonly LogService _logService;
 
     public LineDetailViewModel(
         LineTableViewModel lineTable,
-        ProjectSession projectSession,
-        LineService lineService,
+        ProjectSessionService projectSessionService,
+        LineDataService lineDataService,
         LogService logService)
     {
         _lineTable = lineTable;
         _lineTable.PropertyChanged += OnLineTablePropertyChanged;
-        _sceneContext = projectSession.SceneContext;
-        _characterContext = projectSession.CharacterContext;
-        _lineContext = projectSession.LineContext;
-        _lineService = lineService;
+        _sceneContext = projectSessionService.SceneData;
+        _characterContext = projectSessionService.CharacterData;
+        _lineContext = projectSessionService.LineData;
+        _lineDataService = lineDataService;
         _logService = logService;
     }
 
@@ -159,7 +159,7 @@ public partial class LineDetailViewModel : ViewModelBase
             line.PosY = PosY;
             line.Status = StatusOption?.Value ?? Status.Draft;
 
-            _lineService.UpdateLine(line);
+            _lineDataService.UpdateLine(line);
             _lineContext.UpdateKey(line, oldId);
             selected.Update(line, _sceneContext, _characterContext);
 

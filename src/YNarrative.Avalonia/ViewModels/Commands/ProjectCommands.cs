@@ -14,16 +14,16 @@ public sealed partial class ProjectCommands
 {
     private readonly IFilePicker _filePicker;
     
-    private readonly ProjectService _projectService;
+    private readonly ProjectSessionService _projectSessionService;
     private readonly LogService _logService;
 
     public ProjectCommands(
         IFilePicker filePicker,
-        ProjectService projectService,
+        ProjectSessionService projectSessionService,
         LogService logService)
     {
         _filePicker = filePicker;
-        _projectService = projectService;
+        _projectSessionService = projectSessionService;
         _logService = logService;
     }
     
@@ -45,7 +45,7 @@ public sealed partial class ProjectCommands
 
         try
         {
-            _projectService.CreateProject(dbPath);
+            _projectSessionService.CreateProject(dbPath);
             _logService.Info($"项目创建成功：{Path.GetFileName(dbPath)}");
         }
         catch (Exception e)
@@ -72,7 +72,7 @@ public sealed partial class ProjectCommands
 
         try
         {
-            _projectService.OpenProject(dbPath);
+            _projectSessionService.OpenProject(dbPath);
             _logService.Info($"项目打开成功：{Path.GetFileName(dbPath)}");
         }
         catch (Exception e)
@@ -87,7 +87,7 @@ public sealed partial class ProjectCommands
     [RelayCommand]
     private void CloseProject()
     {
-        _projectService.CloseProject();
+        _projectSessionService.CloseProject();
         _logService.Info("项目已关闭");
     }
 }

@@ -3,8 +3,8 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using YNarrative.Avalonia.Data;
 using YNarrative.Avalonia.Models;
+using YNarrative.Avalonia.Models.Utilities;
 using YNarrative.Avalonia.Services;
 
 namespace YNarrative.Avalonia.ViewModels.Tables;
@@ -68,26 +68,26 @@ public partial class LineLinkTableRow : ObservableObject
 /// </summary>
 public partial class LineLinkTableViewModel : ViewModelBase
 {
-    private readonly ProjectSession _projectSession;
+    private readonly ProjectSessionService _projectSessionService;
     private readonly KeyedTableData<ChapterInfo> _chapterContext;
     private readonly KeyedTableData<SceneInfo> _sceneContext;
     private readonly KeyedTableData<LineInfo> _lineContext;
     private readonly TableData<LineLinkInfo> _lineLinkContext;
-    private readonly LineLinkService _lineLinkService;
+    private readonly LineLinkDataService _lineLinkDataService;
 
     public LineLinkTableViewModel(
-        ProjectSession projectSession,
-        LineLinkService lineLinkService)
+        ProjectSessionService projectSessionService,
+        LineLinkDataService lineLinkDataService)
     {
-        _projectSession = projectSession;
-        _chapterContext = projectSession.ChapterContext;
-        _sceneContext = projectSession.SceneContext;
-        _lineContext = projectSession.LineContext;
-        _lineLinkContext = projectSession.LineLinkContext;
-        _lineLinkService = lineLinkService;
+        _projectSessionService = projectSessionService;
+        _chapterContext = projectSessionService.ChapterData;
+        _sceneContext = projectSessionService.SceneData;
+        _lineContext = projectSessionService.LineData;
+        _lineLinkContext = projectSessionService.LineLinkData;
+        _lineLinkDataService = lineLinkDataService;
 
-        _projectSession.ProjectOpened += OnProjectOpened;
-        _projectSession.ProjectClosed += OnProjectClosed;
+        _projectSessionService.ProjectOpened += OnProjectOpened;
+        _projectSessionService.ProjectClosed += OnProjectClosed;
     }
 
     public ObservableCollection<LineLinkTableRow> Rows { get; } = new();
@@ -176,10 +176,7 @@ public partial class LineLinkTableViewModel : ViewModelBase
             Note = string.Empty
         };
 
-        if (!_lineLinkService.AddLineLink(lineLink))
-        {
-            return;
-        }
+        _lineLinkDataService.AddLineLink(lineLink); // TODO：加入保存功能后，移出
 
         _lineLinkContext.Add(lineLink);
 
@@ -208,7 +205,7 @@ public partial class LineLinkTableViewModel : ViewModelBase
 
         int index = Rows.IndexOf(selected);
 
-        _lineLinkService.DeleteLineLink(lineLink);
+        _lineLinkDataService.DeleteLineLink(lineLink);
         _lineLinkContext.Remove(lineLink);
         Rows.RemoveAt(index);
 

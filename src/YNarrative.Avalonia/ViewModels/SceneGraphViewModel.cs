@@ -20,30 +20,30 @@ namespace YNarrative.Avalonia.ViewModels;
 /// </remarks>
 public partial class SceneGraphViewModel : ViewModelBase
 {
-    private readonly ProjectSession _projectSession;
+    private readonly ProjectSessionService _projectSessionService;
     private readonly KeyedTableData<ChapterInfo> _chapterContext;
     private readonly KeyedTableData<SceneInfo> _sceneContext;
     private readonly TableData<SceneLinkInfo> _sceneLinkContext;
-    private readonly SceneService _sceneService;
-    private readonly SceneLinkService _sceneLinkService;
+    private readonly SceneDataService _sceneDataService;
+    private readonly SceneLinkDataService _sceneLinkDataService;
     private readonly LogService _logService;
 
     public SceneGraphViewModel(
-        ProjectSession projectSession,
-        SceneService sceneService,
-        SceneLinkService sceneLinkService,
+        ProjectSessionService projectSessionService,
+        SceneDataService sceneDataService,
+        SceneLinkDataService sceneLinkDataService,
         LogService logService)
     {
-        _projectSession = projectSession;
-        _chapterContext = projectSession.ChapterContext;
-        _sceneContext = projectSession.SceneContext;
-        _sceneLinkContext = projectSession.SceneLinkContext;
-        _sceneService = sceneService;
-        _sceneLinkService = sceneLinkService;
+        _projectSessionService = projectSessionService;
+        _chapterContext = projectSessionService.ChapterData;
+        _sceneContext = projectSessionService.SceneData;
+        _sceneLinkContext = projectSessionService.SceneLinkData;
+        _sceneDataService = sceneDataService;
+        _sceneLinkDataService = sceneLinkDataService;
         _logService = logService;
 
-        _projectSession.ProjectOpened += OnProjectOpened;
-        _projectSession.ProjectClosed += OnProjectClosed;
+        _projectSessionService.ProjectOpened += OnProjectOpened;
+        _projectSessionService.ProjectClosed += OnProjectClosed;
     }
 
     public ObservableCollection<StringOption> ChapterOptions { get; } = new();
@@ -143,7 +143,7 @@ public partial class SceneGraphViewModel : ViewModelBase
         {
             scene.PosX = (float) Math.Max(0, node.X - 40);
             scene.PosY = (float) Math.Max(0, node.Y - 40);
-            _sceneService.UpdateScene(scene);
+            _sceneDataService.UpdateScene(scene);
             _logService.Info("场景位置已保存");
         }
         catch (Exception e)
@@ -180,7 +180,7 @@ public partial class SceneGraphViewModel : ViewModelBase
             scene.Type = NodeTypeOption?.Value ?? SceneType.Main;
             scene.Status = NodeStatusOption?.Value ?? Status.Draft;
 
-            _sceneService.UpdateScene(scene);
+            _sceneDataService.UpdateScene(scene);
             if (!string.Equals(oldId, scene.Id, StringComparison.Ordinal))
             {
                 _sceneContext.UpdateKey(scene, oldId);
@@ -215,7 +215,7 @@ public partial class SceneGraphViewModel : ViewModelBase
             link.Color = EdgeColor.Trim();
             link.Style = EdgeStyleOption?.Value ?? LinkStyle.Solid;
 
-            _sceneLinkService.UpdateSceneLink(link);
+            _sceneLinkDataService.UpdateSceneLink(link);
             BuildGraph();
 
             GraphEdgeViewModel? edge = Edges.FirstOrDefault(item =>

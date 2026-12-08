@@ -4,7 +4,7 @@ namespace YNarrative.Avalonia.Models;
 /// 表示 <c>scenes</c> 表中的一条场景记录。
 /// </summary>
 /// <remarks>
-/// 该类型是场景的领域数据，保存在 ProjectSession 的场景上下文中。
+/// 该类型是场景的领域数据，保存在 ProjectSessionService 的场景上下文中。
 /// 表格显示使用 <c>SceneTableRow</c>，数据库读写由仓储负责。
 /// </remarks>
 public sealed class SceneInfo : IKeyedEntity

@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace YNarrative.Avalonia.Data;
+namespace YNarrative.Avalonia.Models.Utilities;
 
 /// <summary>
 /// uid 生成器。

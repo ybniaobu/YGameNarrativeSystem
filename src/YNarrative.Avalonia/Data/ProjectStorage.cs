@@ -1,6 +1,3 @@
-using System;
-using Microsoft.Data.Sqlite;
-
 namespace YNarrative.Avalonia.Data;
 
 /// <summary>
@@ -11,7 +8,7 @@ namespace YNarrative.Avalonia.Data;
 /// </remarks>
 public sealed class ProjectStorage
 {
-    public ProjectDbFactory DbFactory { get; } = new ();
+    public DatabaseFactory DbFactory { get; } = new ();
     
     public ProjectRepository ProjectRepository { get; } = new ();
     public ChapterRepository ChapterRepository { get; } = new ();

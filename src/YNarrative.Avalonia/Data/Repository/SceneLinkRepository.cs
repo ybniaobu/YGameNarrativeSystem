@@ -1,0 +1,168 @@
+using System;
+using Microsoft.Data.Sqlite;
+using YNarrative.Avalonia.Models;
+
+namespace YNarrative.Avalonia.Data;
+
+/// <summary>
+/// 提供 <c>scene_links</c> 表的 SQLite 数据库增删改查操作。
+/// </summary>
+public sealed class SceneLinkRepository
+{
+    /// <summary>
+    /// 从 <c>scene_links</c> 表读取全部场景连线，并按 <c>from_scene</c> 排序，并加入对应的场景连线表内存数据当中。
+    /// </summary>
+    /// <param name="connection">SQLite 数据库连接。</param>
+    /// <param name="sceneLinkData">接收数据的场景连线表内存数据。</param>
+    /// <remarks>
+    /// 调用前应保证 sceneLinkData 为空，该方法不会清空已有数据。
+    /// </remarks>
+    public void Load(SqliteConnection connection, TableData<SceneLinkInfo> sceneLinkData)
+    {
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText =
+            """
+            SELECT
+                sl.uid,
+                sl.chapter_uid,
+                sl.from_scene,
+                sl.to_scene,
+                sl.label,
+                sl.description,
+                sl.color,
+                sl.style
+            FROM scene_links AS sl
+            JOIN scenes AS s ON sl.from_scene = s.uid
+            ORDER BY s.id;
+            """;
+
+        using SqliteDataReader reader = command.ExecuteReader();
+
+        while (reader.Read())
+        {
+            sceneLinkData.Add(new SceneLinkInfo
+            {
+                Uid = reader.GetInt64(0),
+                ChapterUid = reader.GetInt64(1),
+                FromScene = reader.GetInt64(2),
+                ToScene = reader.GetInt64(3),
+                Label = reader.GetString(4),
+                Description = reader.GetString(5),
+                Color = reader.GetString(6),
+                Style = LinkStyleExtensions.Parse(reader.GetString(7))
+            });
+        }
+    }
+
+    /// <summary>
+    /// 将指定场景连线插入到 <c>scene_links</c> 表中。
+    /// </summary>
+    /// <param name="connection">SQLite 数据库连接。</param>
+    /// <param name="sceneLinkInfo">要插入的场景连线数据。</param>
+    /// <exception cref="InvalidOperationException">
+    /// 要插入的场景连线数据不满足约束条件，则抛出该异常。
+    /// </exception>
+    public void Insert(SqliteConnection connection, SceneLinkInfo sceneLinkInfo)
+    {
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText =
+            """
+            INSERT INTO scene_links (
+                uid,
+                chapter_uid,
+                from_scene,
+                to_scene,
+                label,
+                description,
+                color,
+                style
+            )
+            VALUES (
+                $uid,
+                $chapterUid,
+                $fromScene,
+                $toScene,
+                $label,
+                $description,
+                $color,
+                $style
+            )
+            """;
+
+        AddParameters(command, sceneLinkInfo);
+
+        int affectedRows = command.ExecuteNonQuery();
+        if (affectedRows == 0)
+        {
+            throw new InvalidOperationException($"场景连线插入失败, Uid={sceneLinkInfo.Uid} 的场景连线记录不满足约束条件。");
+        }
+    }
+
+    /// <summary>
+    /// 更新 <c>scene_links</c> 表中指定的场景连线记录。
+    /// </summary>
+    /// <param name="connection">SQLite 数据库连接。</param>
+    /// <param name="sceneLinkInfo">要更新的场景连线数据。</param>
+    /// <exception cref="InvalidOperationException">
+    /// 数据库中不存在对应 <c>uid</c> 的场景连线记录。
+    /// </exception>
+    public void Update(SqliteConnection connection, SceneLinkInfo sceneLinkInfo)
+    {
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText =
+            """
+            UPDATE scene_links
+            SET chapter_uid = $chapterUid,
+                from_scene = $fromScene,
+                to_scene = $toScene,
+                label = $label,
+                description = $description,
+                color = $color,
+                style = $style
+            WHERE uid = $uid;
+            """;
+
+        AddParameters(command, sceneLinkInfo);
+
+        int affectedRows = command.ExecuteNonQuery();
+        if (affectedRows == 0)
+        {
+            throw new InvalidOperationException($"场景连线更新失败，不存在 Uid={sceneLinkInfo.Uid} 的场景连线记录。");
+        }
+    }
+
+    /// <summary>
+    /// 从 <c>scene_links</c> 表中删除指定的场景连线记录。
+    /// </summary>
+    /// <param name="connection">SQLite 数据库连接。</param>
+    /// <param name="sceneLinkInfo">要删除的场景连线记录。</param>
+    public void Delete(SqliteConnection connection, SceneLinkInfo sceneLinkInfo)
+    {
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText =
+            """
+            DELETE FROM scene_links
+            WHERE uid = $uid;
+            """;
+
+        command.Parameters.AddWithValue("$uid", sceneLinkInfo.Uid);
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>
+    /// 为场景连线写入命令添加公共参数。
+    /// </summary>
+    /// <param name="command">目标 SQLite 命令。</param>
+    /// <param name="sceneLinkInfo">提供字段值的场景连线。</param>
+    private static void AddParameters(SqliteCommand command, SceneLinkInfo sceneLinkInfo)
+    {
+        command.Parameters.AddWithValue("$uid", sceneLinkInfo.Uid);
+        command.Parameters.AddWithValue("$chapterUid", sceneLinkInfo.ChapterUid);
+        command.Parameters.AddWithValue("$fromScene", sceneLinkInfo.FromScene);
+        command.Parameters.AddWithValue("$toScene", sceneLinkInfo.ToScene);
+        command.Parameters.AddWithValue("$label", sceneLinkInfo.Label);
+        command.Parameters.AddWithValue("$description", sceneLinkInfo.Description);
+        command.Parameters.AddWithValue("$color", sceneLinkInfo.Color);
+        command.Parameters.AddWithValue("$style", sceneLinkInfo.Style.ToStorageValue());
+    }
+}

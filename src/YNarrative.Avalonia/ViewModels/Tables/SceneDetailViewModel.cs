@@ -22,20 +22,20 @@ public partial class SceneDetailViewModel : ViewModelBase
 {
     private readonly SceneTableViewModel _sceneTable;
     private readonly KeyedTableData<SceneInfo> _sceneContext;
-    private readonly SceneService _sceneService;
+    private readonly SceneDataService _sceneDataService;
     private readonly LogService _logService;
     
     public SceneDetailViewModel(
         SceneTableViewModel sceneTable,
-        ProjectSession projectSession,
-        SceneService sceneService,
+        ProjectSessionService projectSessionService,
+        SceneDataService sceneDataService,
         LogService logService)
     {
         _sceneTable = sceneTable;
         _sceneTable.PropertyChanged += OnSceneTablePropertyChanged;
 
-        _sceneContext = projectSession.SceneContext;
-        _sceneService = sceneService;
+        _sceneContext = projectSessionService.SceneData;
+        _sceneDataService = sceneDataService;
         _logService = logService;
     }
 
@@ -132,7 +132,7 @@ public partial class SceneDetailViewModel : ViewModelBase
             scene.PosX = PosX;
             scene.PosY = PosY;
 
-            _sceneService.UpdateScene(scene);
+            _sceneDataService.UpdateScene(scene);
             _sceneContext.UpdateKey(scene, oldId);
             SelectedRow.Update(scene);
 

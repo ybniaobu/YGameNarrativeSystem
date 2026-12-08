@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Globalization;
 using Microsoft.Data.Sqlite;
 using YNarrative.Avalonia.Models;
+using YNarrative.Avalonia.Models.Utilities;
 
 namespace YNarrative.Avalonia.Data;
 
@@ -14,11 +15,14 @@ namespace YNarrative.Avalonia.Data;
 public sealed class ProjectRepository
 {
     /// <summary>
-    /// 创建项目的单例记录，并向上下文加入对应的 <see cref="ProjectInfo"/>。
+    /// 初始化 <c>project</c> 表的单例记录，并加入对应的项目表内存数据当中。
     /// </summary>
     /// <param name="connection">SQLite 连接对象。</param>
-    /// <param name="projectContext">接收数据的项目上下文。</param>
-    public void Create(SqliteConnection connection, TableData<ProjectInfo> projectContext)
+    /// <param name="projectData">接收数据的项目表内存数据。</param>
+    /// <remarks>
+    /// 调用前应保证 projectData 为空，该方法不会清空已有数据。
+    /// </remarks>
+    public void Initialize(SqliteConnection connection, TableData<ProjectInfo> projectData)
     {
         using SqliteCommand command = connection.CreateCommand();
         command.CommandText =
@@ -51,25 +55,25 @@ public sealed class ProjectRepository
             );
             """;
 
-        projectContext.Add(new ProjectInfo());
-        ProjectInfo projectInfo = projectContext[0];
+        ProjectInfo projectInfo = new ProjectInfo();
+        projectData.Add(projectInfo);
         AddCommonParameters(command, projectInfo);
-        command.Parameters.AddWithValue("$createTime", projectInfo.CreateTime.ToString("O"));
+        command.Parameters.AddWithValue("$createTime", projectInfo.CreateTime.ToStorageValue());
         command.ExecuteNonQuery();
     }
     
     /// <summary>
-    /// 从 <c>project</c> 表读取单例记录，并向上下文加入对应的 <see cref="ProjectInfo"/>。
+    /// 从 <c>project</c> 表读取单例记录，并加入对应的项目表内存数据当中。
     /// </summary>
     /// <param name="connection">SQLite 连接对象。</param>
-    /// <param name="projectContext">接收数据的项目上下文。</param>
+    /// <param name="projectData">接收数据的项目表内存数据。</param>
     /// <exception cref="InvalidOperationException">
     /// 当项目数据库缺少 project 记录时抛出。
     /// </exception>
     /// <remarks>
-    /// 调用前应保证 <paramref name="projectContext"/> 为空，该方法不会清空已有数据。
+    /// 调用前应保证 projectData 为空，该方法不会清空已有数据。
     /// </remarks>
-    public void Load(SqliteConnection connection, TableData<ProjectInfo> projectContext)
+    public void Load(SqliteConnection connection, TableData<ProjectInfo> projectData)
     {
         using SqliteCommand command = connection.CreateCommand();
         command.CommandText =
@@ -96,8 +100,8 @@ public sealed class ProjectRepository
             throw new InvalidOperationException("项目数据库缺少 project 记录。");
         }
 
-        projectContext.Add(new ProjectInfo());
-        ProjectInfo projectInfo = projectContext[0];
+        ProjectInfo projectInfo = new ProjectInfo();
+        projectData.Add(projectInfo);
         projectInfo.Name = reader.GetString(0);
         projectInfo.Author = reader.GetString(1);
         projectInfo.Version = reader.GetString(2);
@@ -112,19 +116,18 @@ public sealed class ProjectRepository
         projectInfo.RuntimeLayout = RuntimeLayoutExtensions.Parse(reader.GetString(6));
         projectInfo.BinaryLayout = BinaryLayoutExtensions.Parse(reader.GetString(7));
         projectInfo.Description = reader.GetString(8);
-        projectInfo.CreateTime = DateTimeOffset.Parse(reader.GetString(9),
-            CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+        projectInfo.CreateTime = DateTimeOffsetExtensions.Parse(reader.GetString(9));
     }
     
     /// <summary>
-    /// 更新 <c>project</c> 表中单例记录，并同步更新 <paramref name="projectContext"/> 中的 <see cref="ProjectInfo"/>。
+    /// 更新 <c>project</c> 表中单例记录，并同步更新对应的项目表内存数据。
     /// </summary>
     /// <param name="connection">SQLite 连接对象。</param>
-    /// <param name="projectContext">要更新的项目数据上下文。</param>
+    /// <param name="projectData">要更新的项目表内存数据。</param>
     /// <exception cref="InvalidOperationException">
     /// 当项目数据库缺少 project 记录时抛出。
     /// </exception>
-    public void Update(SqliteConnection connection, TableData<ProjectInfo> projectContext)
+    public void Update(SqliteConnection connection, TableData<ProjectInfo> projectData)
     {
         using SqliteCommand command = connection.CreateCommand();
         command.CommandText =
@@ -142,7 +145,7 @@ public sealed class ProjectRepository
             WHERE id = 1;
             """;
 
-        ProjectInfo projectInfo = projectContext[0];
+        ProjectInfo projectInfo = projectData[0];
         AddCommonParameters(command, projectInfo);
 
         int affectedRows = command.ExecuteNonQuery();

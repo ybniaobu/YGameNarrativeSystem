@@ -20,34 +20,34 @@ namespace YNarrative.Avalonia.ViewModels;
 /// </remarks>
 public partial class NodeGraphViewModel : ViewModelBase
 {
-    private readonly ProjectSession _projectSession;
+    private readonly ProjectSessionService _projectSessionService;
     private readonly KeyedTableData<ChapterInfo> _chapterContext;
     private readonly KeyedTableData<SceneInfo> _sceneContext;
     private readonly KeyedTableData<CharacterInfo> _characterContext;
     private readonly KeyedTableData<LineInfo> _lineContext;
     private readonly TableData<LineLinkInfo> _lineLinkContext;
-    private readonly LineService _lineService;
-    private readonly LineLinkService _lineLinkService;
+    private readonly LineDataService _lineDataService;
+    private readonly LineLinkDataService _lineLinkDataService;
     private readonly LogService _logService;
 
     public NodeGraphViewModel(
-        ProjectSession projectSession,
-        LineService lineService,
-        LineLinkService lineLinkService,
+        ProjectSessionService projectSessionService,
+        LineDataService lineDataService,
+        LineLinkDataService lineLinkDataService,
         LogService logService)
     {
-        _projectSession = projectSession;
-        _chapterContext = projectSession.ChapterContext;
-        _sceneContext = projectSession.SceneContext;
-        _characterContext = projectSession.CharacterContext;
-        _lineContext = projectSession.LineContext;
-        _lineLinkContext = projectSession.LineLinkContext;
-        _lineService = lineService;
-        _lineLinkService = lineLinkService;
+        _projectSessionService = projectSessionService;
+        _chapterContext = projectSessionService.ChapterData;
+        _sceneContext = projectSessionService.SceneData;
+        _characterContext = projectSessionService.CharacterData;
+        _lineContext = projectSessionService.LineData;
+        _lineLinkContext = projectSessionService.LineLinkData;
+        _lineDataService = lineDataService;
+        _lineLinkDataService = lineLinkDataService;
         _logService = logService;
 
-        _projectSession.ProjectOpened += OnProjectOpened;
-        _projectSession.ProjectClosed += OnProjectClosed;
+        _projectSessionService.ProjectOpened += OnProjectOpened;
+        _projectSessionService.ProjectClosed += OnProjectClosed;
     }
 
     public ObservableCollection<StringOption> ChapterOptions { get; } = new();
@@ -158,7 +158,7 @@ public partial class NodeGraphViewModel : ViewModelBase
         {
             line.PosX = Math.Max(0, node.X - 40);
             line.PosY = Math.Max(0, node.Y - 40);
-            _lineService.UpdateLine(line);
+            _lineDataService.UpdateLine(line);
             _logService.Info("台词位置已保存");
         }
         catch (Exception e)
@@ -212,7 +212,7 @@ public partial class NodeGraphViewModel : ViewModelBase
             line.PosY = NodePosY;
             line.Status = NodeStatusOption?.Value ?? Status.Draft;
 
-            _lineService.UpdateLine(line);
+            _lineDataService.UpdateLine(line);
             if (!string.Equals(oldId, line.Id, StringComparison.Ordinal))
             {
                 _lineContext.UpdateKey(line, oldId);
@@ -253,7 +253,7 @@ public partial class NodeGraphViewModel : ViewModelBase
             link.Note = EdgeNote.Trim();
             link.Style = EdgeStyleOption?.Value ?? LinkStyle.Solid;
 
-            _lineLinkService.UpdateLineLink(link);
+            _lineLinkDataService.UpdateLineLink(link);
             BuildGraph();
 
             GraphEdgeViewModel? edge = Edges.FirstOrDefault(item =>

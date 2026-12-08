@@ -1,5 +1,5 @@
-using System.Collections.Generic;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Microsoft.Extensions.DependencyInjection;
 using YNarrative.Avalonia.Data;
 using YNarrative.Avalonia.Services;
 using YNarrative.Avalonia.ViewModels.Tables;
@@ -10,73 +10,75 @@ public partial class DataTableViewModel : ViewModelBase
 {
     public ChapterTableViewModel ChapterTable { get; }
     public ChapterDetailViewModel ChapterDetail { get; }
-    
     public CharacterTableViewModel CharacterTable { get; }
     public CharacterDetailViewModel CharacterDetail { get; }
-    
     public SceneTableViewModel SceneTable { get; }
     public SceneDetailViewModel SceneDetail { get; }
-    
     public SceneLinkTableViewModel SceneLinkTable { get; }
     public SceneLinkDetailViewModel SceneLinkDetail { get; }
-    
     public LineTableViewModel LineTable { get; }
     public LineDetailViewModel LineDetail { get; }
-    
     public LineLinkTableViewModel LineLinkTable { get; }
     public LineLinkDetailViewModel LineLinkDetail { get; }
     
-    public DataTableViewModel() : this(
-        new ProjectSession(),
-        new ChapterService(new ProjectStorage()),
-        new CharacterService(new ProjectStorage()),
-        new SceneService(new ProjectStorage()),
-        new SceneLinkService(new ProjectStorage()),
-        new LineService(new ProjectStorage()),
-        new LineLinkService(new ProjectStorage()),
-        new LogService())
+    public DataTableViewModel()
     {
+        ProjectStorage projectStorage = new();
+        ProjectSessionService projectSessionService = new(projectStorage);
+        LogService logService = new();
+
+        ChapterDataService chapterDataService = new(projectStorage);
+        ChapterTable = new ChapterTableViewModel(projectSessionService, chapterDataService);
+        ChapterDetail = new ChapterDetailViewModel(ChapterTable, projectSessionService, chapterDataService, logService);
+
+        CharacterDataService characterDataService = new(projectStorage);
+        CharacterTable = new CharacterTableViewModel(projectSessionService, characterDataService);
+        CharacterDetail = new CharacterDetailViewModel(CharacterTable, projectSessionService, characterDataService, logService);
+
+        SceneDataService sceneDataService = new(projectStorage);
+        SceneTable = new SceneTableViewModel(projectSessionService, sceneDataService);
+        SceneDetail = new SceneDetailViewModel(SceneTable, projectSessionService, sceneDataService, logService);
+
+        SceneLinkDataService sceneLinkDataService = new(projectStorage);
+        SceneLinkTable = new SceneLinkTableViewModel(projectSessionService, sceneLinkDataService);
+        SceneLinkDetail = new SceneLinkDetailViewModel(SceneLinkTable, projectSessionService, sceneLinkDataService, logService);
+
+        LineDataService lineDataService = new(projectStorage);
+        LineTable = new LineTableViewModel(projectSessionService, lineDataService);
+        LineDetail = new LineDetailViewModel(LineTable, projectSessionService, lineDataService, logService);
+
+        LineLinkDataService lineLinkDataService = new(projectStorage);
+        LineLinkTable = new LineLinkTableViewModel(projectSessionService, lineLinkDataService);
+        LineLinkDetail = new LineLinkDetailViewModel(LineLinkTable, projectSessionService, lineLinkDataService, logService);
     }
     
+    [ActivatorUtilitiesConstructor]
     public DataTableViewModel(
-        ProjectSession projectSession,
-        ChapterService chapterService,
-        CharacterService characterService,
-        SceneService sceneService,
-        SceneLinkService sceneLinkService,
-        LineService lineService,
-        LineLinkService lineLinkService,
-        LogService logService)
+        ChapterTableViewModel chapterTable,
+        ChapterDetailViewModel chapterDetail,
+        CharacterTableViewModel characterTable,
+        CharacterDetailViewModel characterDetail,
+        SceneTableViewModel sceneTable,
+        SceneDetailViewModel sceneDetail,
+        SceneLinkTableViewModel sceneLinkTable,
+        SceneLinkDetailViewModel sceneLinkDetail,
+        LineTableViewModel lineTable,
+        LineDetailViewModel lineDetail,
+        LineLinkTableViewModel lineLinkTable,
+        LineLinkDetailViewModel lineLinkDetail)
     {
-        ChapterTable = new ChapterTableViewModel(projectSession, chapterService);
-        ChapterDetail = new ChapterDetailViewModel(ChapterTable, projectSession, chapterService, logService);
-        
-        CharacterTable = new CharacterTableViewModel(projectSession, characterService);
-        CharacterDetail = new CharacterDetailViewModel(CharacterTable, projectSession, characterService, logService);
-        
-        SceneTable = new SceneTableViewModel(projectSession, sceneService);
-        SceneDetail = new SceneDetailViewModel(SceneTable, projectSession, sceneService, logService);
-        
-        SceneLinkTable = new SceneLinkTableViewModel(projectSession, sceneLinkService);
-        SceneLinkDetail = new SceneLinkDetailViewModel(
-            SceneLinkTable,
-            projectSession,
-            sceneLinkService,
-            logService);
-        
-        LineTable = new LineTableViewModel(projectSession, lineService);
-        LineDetail = new LineDetailViewModel(
-            LineTable,
-            projectSession,
-            lineService,
-            logService);
-        
-        LineLinkTable = new LineLinkTableViewModel(projectSession, lineLinkService);
-        LineLinkDetail = new LineLinkDetailViewModel(
-            LineLinkTable,
-            projectSession,
-            lineLinkService,
-            logService);
+        ChapterTable = chapterTable;
+        ChapterDetail = chapterDetail;
+        CharacterTable = characterTable;
+        CharacterDetail = characterDetail;
+        SceneTable = sceneTable;
+        SceneDetail = sceneDetail;
+        SceneLinkTable = sceneLinkTable;
+        SceneLinkDetail = sceneLinkDetail;
+        LineTable = lineTable;
+        LineDetail = lineDetail;
+        LineLinkTable = lineLinkTable;
+        LineLinkDetail = lineLinkDetail;
         
         SelectedGlobalTable = "chapters";
     }

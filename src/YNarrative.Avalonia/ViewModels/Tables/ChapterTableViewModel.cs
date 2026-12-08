@@ -2,8 +2,8 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using YNarrative.Avalonia.Data;
 using YNarrative.Avalonia.Models;
+using YNarrative.Avalonia.Models.Utilities;
 using YNarrative.Avalonia.Services;
 
 namespace YNarrative.Avalonia.ViewModels.Tables;
@@ -73,20 +73,20 @@ public partial class ChapterTableRow : ObservableObject
 /// </summary>
 public partial class ChapterTableViewModel : ViewModelBase
 {
-    private readonly ProjectSession _projectSession;
+    private readonly ProjectSessionService _projectSessionService;
     private readonly KeyedTableData<ChapterInfo> _chapterContext;
     
-    private readonly ChapterService _chapterService;
+    private readonly ChapterDataService _chapterDataService;
     
-    public ChapterTableViewModel(ProjectSession projectSession, ChapterService chapterService)
+    public ChapterTableViewModel(ProjectSessionService projectSessionService, ChapterDataService chapterDataService)
     {
-        _projectSession = projectSession;
-        _chapterContext = projectSession.ChapterContext;
+        _projectSessionService = projectSessionService;
+        _chapterContext = projectSessionService.ChapterData;
         
-        _chapterService = chapterService;
+        _chapterDataService = chapterDataService;
         
-        _projectSession.ProjectOpened += OnProjectOpened;
-        _projectSession.ProjectClosed += OnProjectClosed;
+        _projectSessionService.ProjectOpened += OnProjectOpened;
+        _projectSessionService.ProjectClosed += OnProjectClosed;
     }
     
     // ================================================================================
@@ -113,7 +113,7 @@ public partial class ChapterTableViewModel : ViewModelBase
     /// </summary>
     /// <remarks>
     /// 自动生成 <c>Uid</c> 和 <c>ch*</c> 格式的业务 ID，
-    /// 写入数据库后同步写入 <see cref="ProjectSession.ChapterContext"/> 和 <see cref="Rows"/>，并选中新行。
+    /// 写入数据库后同步写入 <see cref="ProjectSessionService.ChapterData"/> 和 <see cref="Rows"/>，并选中新行。
     /// </remarks>
     [RelayCommand]
     private void AddChapter()
@@ -129,11 +129,8 @@ public partial class ChapterTableViewModel : ViewModelBase
             UpdatedAt = DateTimeOffset.UtcNow
         };
 
-        if (!_chapterService.AddChapter(chapter)) // TODO：加入保存功能后，移出
-        {
-            return;
-        }
-
+        _chapterDataService.AddChapter(chapter); // TODO：加入保存功能后，移出
+        
         _chapterContext.Add(chapter);
         ChapterTableRow row = new(chapter);
         Rows.Add(row);
@@ -156,7 +153,7 @@ public partial class ChapterTableViewModel : ViewModelBase
         ChapterInfo? chapter = _chapterContext[selected.Id];
         if (chapter is null) return;
 
-        _chapterService.DeleteChapter(chapter); // TODO：加入保存功能后，移出
+        _chapterDataService.DeleteChapter(chapter); // TODO：加入保存功能后，移出
         _chapterContext.Remove(chapter);
         Rows.RemoveAt(SelectedRowIndex);
 

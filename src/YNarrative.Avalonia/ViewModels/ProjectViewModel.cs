@@ -11,22 +11,22 @@ namespace YNarrative.Avalonia.ViewModels;
 
 public partial class ProjectViewModel : ViewModelBase
 {
-    private readonly TableData<ProjectInfo> _projectContext;
+    private readonly TableData<ProjectInfo> _projectData;
     
-    private readonly ProjectService _projectService;
+    private readonly ProjectDataService _projectDataService;
     private readonly LogService _logService;
     
     public ProjectViewModel(
-        ProjectSession projectSession,
-        ProjectService projectService, 
+        ProjectSessionService projectSessionService,
+        ProjectDataService projectDataService, 
         LogService logService)
     {
-        _projectContext = projectSession.ProjectContext;
+        _projectData = projectSessionService.ProjectData;
         
-        _projectService = projectService;
+        _projectDataService = projectDataService;
         _logService = logService;
         
-        projectSession.ProjectOpened += OnProjectOpened;
+        projectSessionService.ProjectOpened += OnProjectOpened;
         
         foreach (EnumOption<Locale> option in LocaleOptions)
         {
@@ -99,7 +99,7 @@ public partial class ProjectViewModel : ViewModelBase
     [ObservableProperty]
     public partial string Description { get; set; } = string.Empty;
     
-    public DateTimeOffset CreateTime => _projectContext[0].CreateTime;
+    public DateTimeOffset CreateTime => _projectData[0].CreateTime;
     
     [ObservableProperty]
     public partial string StatusText { get; set; } = "未打开项目";
@@ -113,7 +113,7 @@ public partial class ProjectViewModel : ViewModelBase
     {
         try
         {
-            ProjectInfo projectInfo = _projectContext[0];
+            ProjectInfo projectInfo = _projectData[0];
             projectInfo.Name = Name.Trim();
             projectInfo.Author = Author.Trim();
             projectInfo.Version = Version.Trim();
@@ -135,7 +135,7 @@ public partial class ProjectViewModel : ViewModelBase
 
             projectInfo.SupportedLocales = supportedLocales;
 
-            _projectService.SaveProject();
+            _projectDataService.SaveProjectData(_projectData);
             StatusText = "项目已保存";
         }
         catch (Exception e)
@@ -164,7 +164,7 @@ public partial class ProjectViewModel : ViewModelBase
     
     private void OnProjectOpened()
     {
-        ProjectInfo projectInfo = _projectContext[0];
+        ProjectInfo projectInfo = _projectData[0];
         Name = projectInfo.Name;
         Author = projectInfo.Author;
         Version = projectInfo.Version;
