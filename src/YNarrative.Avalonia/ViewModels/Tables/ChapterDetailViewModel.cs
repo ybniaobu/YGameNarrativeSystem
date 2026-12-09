@@ -17,7 +17,7 @@ public partial class ChapterDetailViewModel : ViewModelBase
 {
     private readonly ChapterTableViewModel _chapterTable;
     
-    private readonly KeyedTableData<ChapterInfo> _chapterContext;
+    private readonly KeyedTableData<ChapterInfo> _chapterData;
     
     private readonly ChapterDataService _chapterDataService;
     private readonly LogService _logService;
@@ -31,7 +31,7 @@ public partial class ChapterDetailViewModel : ViewModelBase
         _chapterTable = chapterTable;
         _chapterTable.PropertyChanged += OnChapterTablePropertyChanged;
         
-        _chapterContext = projectSessionService.ChapterData;
+        _chapterData = projectSessionService.ChapterData;
         
         _chapterDataService = chapterDataService;
         _logService = logService;
@@ -44,13 +44,7 @@ public partial class ChapterDetailViewModel : ViewModelBase
     public ChapterTableRow? SelectedRow => _chapterTable.SelectedRow;
     public bool HasSelectedRow => _chapterTable.HasSelectedRow;
     
-    public IReadOnlyList<EnumOption<Status>> StatusOptions { get; } =
-    [
-        new(Status.Draft, Status.Draft.ToDisplayName()),
-        new(Status.Review, Status.Review.ToDisplayName()),
-        new(Status.Pending, Status.Pending.ToDisplayName()),
-        new(Status.Done, Status.Done.ToDisplayName())
-    ];
+    public Status[] StatusOptions { get; } = Enum.GetValues<Status>();
     
     public long Uid => SelectedRow?.Uid ?? 0;
 
@@ -69,7 +63,7 @@ public partial class ChapterDetailViewModel : ViewModelBase
     public partial string Note { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial EnumOption<Status>? ChapterStatus { get; set; }
+    public partial Status ChapterStatus { get; set; } = Status.Draft;
     
     // ================================================================================
     // 命令
@@ -86,7 +80,7 @@ public partial class ChapterDetailViewModel : ViewModelBase
     {
         if (!HasSelectedRow) return;
         
-        ChapterInfo? chapter = _chapterContext[SelectedRow!.Id];
+        ChapterInfo? chapter = _chapterData[SelectedRow!.Id];
         if (chapter is null)
         {
             _logService.Error("保存失败：未找到章节信息");
@@ -101,16 +95,15 @@ public partial class ChapterDetailViewModel : ViewModelBase
             chapter.Title = Title.Trim();
             chapter.Description = Description.Trim();
             chapter.Note = Note.Trim();
-            chapter.Status = ChapterStatus?.Value ?? Status.Draft;
+            chapter.Status = ChapterStatus;
             chapter.UpdatedAt = DateTimeOffset.UtcNow;
             
+            // TODO：这里存在一个问题：若数据库更新报错，但章节数据已经更新了，会导致数据不一致。这里先不解决，等保存功能完善后再处理。
             _chapterDataService.UpdateChapter(chapter); // TODO：加入保存功能后，移出
             
-            _chapterContext.UpdateKey(chapter, oldId);
+            _chapterData.UpdateKey(chapter, oldId);
             SelectedRow.Update(chapter);
             OnPropertyChanged(nameof(UpdatedAt));
-            
-            _logService.Info("已保存");
         }
         catch (Exception e)
         {
@@ -151,7 +144,7 @@ public partial class ChapterDetailViewModel : ViewModelBase
             Title = string.Empty;
             Description = string.Empty;
             Note = string.Empty;
-            ChapterStatus = null;
+            ChapterStatus = Status.Draft;
             return;
         }
 
@@ -159,6 +152,6 @@ public partial class ChapterDetailViewModel : ViewModelBase
         Title = selected.Title;
         Description = selected.Description;
         Note = selected.Note;
-        ChapterStatus = StatusOptions.FirstOrDefault(option => option.Value == selected.Status);
+        ChapterStatus = selected.Status;
     }
 }

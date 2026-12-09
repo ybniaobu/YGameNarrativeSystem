@@ -12,31 +12,6 @@ namespace YNarrative.Avalonia.Data;
 public sealed class ChapterRepository
 {
     /// <summary>
-    /// 初始化 <c>chapters</c> 表的占位章节，并加入对应的章节表内存数据当中。
-    /// </summary>
-    /// <param name="connection">SQLite 数据库连接。</param>
-    /// <param name="chapterData">接收数据的章节表内存数据。</param>
-    /// <remarks>
-    /// 调用前应保证 chapterData 为空，该方法不会清空已有数据。
-    /// </remarks>
-    public void Initialize(SqliteConnection connection, KeyedTableData<ChapterInfo> chapterData)
-    {
-        ChapterInfo placeholder = new ChapterInfo
-        {
-            Uid = long.MaxValue,
-            Id = "ch00",
-            Title = "未归档章节",
-            Description = "系统占位章节。",
-            Note = "系统占位章节。",
-            Status = Status.Draft,
-            UpdatedAt = DateTimeOffset.UtcNow
-        };
-        
-        chapterData.Add(placeholder);
-        Insert(connection, placeholder);
-    }
-    
-    /// <summary>
     /// 从 <c>chapters</c> 表读取全部章节，并按 <c>id</c> 排序，并加入对应的章节表内存数据当中。
     /// </summary>
     /// <param name="connection">SQLite 数据库连接。</param>

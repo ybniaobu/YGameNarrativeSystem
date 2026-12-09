@@ -10,31 +10,6 @@ namespace YNarrative.Avalonia.Data;
 public sealed class CharacterRepository
 {
     /// <summary>
-    /// 初始化 <c>characters</c> 表的占位角色，并加入到对应的角色表内存数据当中。
-    /// </summary>
-    /// <param name="connection">SQLite 数据库连接。</param>
-    /// <param name="characterData">接收数据的角色表内存数据。</param>
-    /// <remarks>
-    /// 调用前应保证 characterData 为空，该方法不会清空已有数据。
-    /// </remarks>
-    public void Initialize(SqliteConnection connection, KeyedTableData<CharacterInfo> characterData)
-    {
-        CharacterInfo placeholder = new CharacterInfo
-        {
-            Uid = long.MaxValue,
-            Id = "char_0000_placeholder",
-            Name = "未归档角色",
-            Color = "#FFFFFF",
-            Type = CharacterType.Npc,
-            Description = "系统占位角色。",
-            Note = "系统占位角色。"
-        };
-
-        characterData.Add(placeholder);
-        Insert(connection, placeholder);
-    }
-    
-    /// <summary>
     /// 从 <c>characters</c> 表读取全部角色，并按 <c>id</c> 排序，并加入对应的角色表内存数据当中。
     /// </summary>
     /// <param name="connection">SQLite 数据库连接。</param>

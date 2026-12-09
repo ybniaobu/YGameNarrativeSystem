@@ -12,17 +12,18 @@ namespace YNarrative.Avalonia.ViewModels.Tables;
 public partial class LineTableRow : ObservableObject
 {
     public long Uid { get; }
-    public long ChapterUid { get; }
-    public long SceneUid { get; }
 
     [ObservableProperty]
     public partial string Id { get; set; } = string.Empty;
+    
+    public long? ChapterUid { get; private set; }
+    public long? SceneUid { get; private set; }
 
     [ObservableProperty]
     public partial string SceneId { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string CharacterId { get; set; } = string.Empty;
+    public partial string? CharacterId { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial string CharacterName { get; set; } = string.Empty;
@@ -85,10 +86,12 @@ public partial class LineTableRow : ObservableObject
         KeyedTableData<SceneInfo> sceneContext,
         KeyedTableData<CharacterInfo> characterContext)
     {
+        ChapterUid = line.ChapterUid;
+        SceneUid = line.SceneUid;
         Id = line.Id;
         SceneId = sceneContext.Items
             .FirstOrDefault(scene => scene.Uid == line.SceneUid)?.Id
-            ?? line.SceneUid.ToString();
+            ?? string.Empty;
         CharacterInfo? character = line.CharacterUid is long characterUid
             ? characterContext.Items.FirstOrDefault(item => item.Uid == characterUid)
             : null;
@@ -155,6 +158,7 @@ public partial class LineTableViewModel : ViewModelBase
 
         ChapterOptions.Clear();
         ChapterOptions.Add(new StringOption(null, "全部章节"));
+        ChapterOptions.Add(new StringOption(OptionIds.Unassigned, "未归档"));
 
         for (int i = 0; i < _chapterContext.Count; i++)
         {
@@ -172,33 +176,28 @@ public partial class LineTableViewModel : ViewModelBase
     private void AddLine()
     {
         string? sceneId = SelectedSceneOption?.Id;
+        bool unassignedScene = string.IsNullOrWhiteSpace(sceneId) ||
+                               sceneId == OptionIds.Unassigned;
 
-        if (string.IsNullOrWhiteSpace(sceneId))
+        SceneInfo? scene = unassignedScene
+            ? null
+            : _sceneContext[sceneId!];
+
+        if (!unassignedScene && scene is null)
         {
             return;
         }
 
-        SceneInfo? scene = _sceneContext[sceneId];
-
-        if (scene is null)
-        {
-            return;
-        }
-
-        ChapterInfo? chapter = _chapterContext.Items
-            .FirstOrDefault(item => item.Uid == scene.ChapterUid);
-
-        if (chapter is null)
-        {
-            return;
-        }
+        ChapterInfo? chapter = scene?.ChapterUid is long chapterUid
+            ? _chapterContext.Items.FirstOrDefault(item => item.Uid == chapterUid)
+            : null;
 
         LineInfo line = new()
         {
             Uid = UidGenerator.CreateUid(),
-            Id = NextLineId(scene.Id),
-            ChapterUid = chapter.Uid,
-            SceneUid = scene.Uid,
+            Id = NextLineId(scene?.Id),
+            ChapterUid = chapter?.Uid,
+            SceneUid = scene?.Uid,
             DisplayType = LineDisplayType.Common,
             FlowType = LineFlowType.Next,
             CharacterUid = null,
@@ -270,17 +269,24 @@ public partial class LineTableViewModel : ViewModelBase
     {
         string? selectedSceneId = SelectedSceneOption?.Id;
         string? chapterId = SelectedChapterOption?.Id;
+        bool unassignedChapter = chapterId == OptionIds.Unassigned;
 
-        ChapterInfo? chapter = string.IsNullOrWhiteSpace(chapterId)
+        ChapterInfo? chapter = string.IsNullOrWhiteSpace(chapterId) || unassignedChapter
             ? null
             : _chapterContext[chapterId];
 
         SceneOptions.Clear();
         SceneOptions.Add(new StringOption(null, "全部场景"));
+        SceneOptions.Add(new StringOption(OptionIds.Unassigned, "未归档场景"));
 
         for (int i = 0; i < _sceneContext.Count; i++)
         {
             SceneInfo scene = _sceneContext[i];
+
+            if (unassignedChapter && scene.ChapterUid is not null)
+            {
+                continue;
+            }
 
             if (chapter is not null && scene.ChapterUid != chapter.Uid)
             {
@@ -300,11 +306,13 @@ public partial class LineTableViewModel : ViewModelBase
     {
         string? chapterId = SelectedChapterOption?.Id;
         string? sceneId = SelectedSceneOption?.Id;
+        bool unassignedChapter = chapterId == OptionIds.Unassigned;
+        bool unassignedScene = sceneId == OptionIds.Unassigned;
 
-        ChapterInfo? chapter = string.IsNullOrWhiteSpace(chapterId)
+        ChapterInfo? chapter = string.IsNullOrWhiteSpace(chapterId) || unassignedChapter
             ? null
             : _chapterContext[chapterId];
-        SceneInfo? scene = string.IsNullOrWhiteSpace(sceneId)
+        SceneInfo? scene = string.IsNullOrWhiteSpace(sceneId) || unassignedScene
             ? null
             : _sceneContext[sceneId];
 
@@ -316,7 +324,17 @@ public partial class LineTableViewModel : ViewModelBase
         {
             LineInfo line = _lineContext[i];
 
+            if (unassignedChapter && line.ChapterUid is not null)
+            {
+                continue;
+            }
+
             if (chapter is not null && line.ChapterUid != chapter.Uid)
+            {
+                continue;
+            }
+
+            if (unassignedScene && line.SceneUid is not null)
             {
                 continue;
             }
@@ -330,9 +348,11 @@ public partial class LineTableViewModel : ViewModelBase
         }
     }
 
-    private string NextLineId(string sceneId)
+    private string NextLineId(string? sceneId)
     {
-        string prefix = $"{sceneId}_l";
+        string prefix = string.IsNullOrWhiteSpace(sceneId)
+            ? "ch00_s0000_l"
+            : $"{sceneId}_l";
         int maxNumber = 0;
 
         for (int i = 0; i < _lineContext.Count; i++)

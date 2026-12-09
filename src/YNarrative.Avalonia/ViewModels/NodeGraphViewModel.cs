@@ -112,8 +112,8 @@ public partial class NodeGraphViewModel : ViewModelBase
     public partial double GraphHeight { get; set; } = 1800;
 
     [ObservableProperty] public partial long NodeUid { get; set; }
-    [ObservableProperty] public partial long NodeChapterUid { get; set; }
-    [ObservableProperty] public partial long NodeSceneUid { get; set; }
+    [ObservableProperty] public partial long? NodeChapterUid { get; set; }
+    [ObservableProperty] public partial long? NodeSceneUid { get; set; }
     [ObservableProperty] public partial string NodeSceneId { get; set; } = string.Empty;
     [ObservableProperty] public partial string NodeId { get; set; } = string.Empty;
     [ObservableProperty] public partial EnumOption<LineDisplayType>? NodeDisplayTypeOption { get; set; }
@@ -294,6 +294,7 @@ public partial class NodeGraphViewModel : ViewModelBase
         string? selectedChapterId = SelectedChapterOption?.Id;
 
         ChapterOptions.Clear();
+        ChapterOptions.Add(new StringOption(OptionIds.Unassigned, "未归档"));
 
         for (int i = 0; i < _chapterContext.Count; i++)
         {
@@ -312,25 +313,29 @@ public partial class NodeGraphViewModel : ViewModelBase
     {
         string? selectedSceneId = SelectedSceneOption?.Id;
         string? chapterId = SelectedChapterOption?.Id;
-        ChapterInfo? chapter = string.IsNullOrWhiteSpace(chapterId)
+        bool unassignedChapter = chapterId == OptionIds.Unassigned;
+        ChapterInfo? chapter = string.IsNullOrWhiteSpace(chapterId) || unassignedChapter
             ? null
             : _chapterContext[chapterId];
 
         SceneOptions.Clear();
+        SceneOptions.Add(new StringOption(OptionIds.Unassigned, "未归档场景"));
 
-        if (chapter is not null)
+        for (int i = 0; i < _sceneContext.Count; i++)
         {
-            for (int i = 0; i < _sceneContext.Count; i++)
+            SceneInfo scene = _sceneContext[i];
+
+            if (unassignedChapter && scene.ChapterUid is not null)
             {
-                SceneInfo scene = _sceneContext[i];
-
-                if (scene.ChapterUid != chapter.Uid)
-                {
-                    continue;
-                }
-
-                SceneOptions.Add(new StringOption(scene.Id, $"{scene.Id} {scene.Title}"));
+                continue;
             }
+
+            if (chapter is not null && scene.ChapterUid != chapter.Uid)
+            {
+                continue;
+            }
+
+            SceneOptions.Add(new StringOption(scene.Id, $"{scene.Id} {scene.Title}"));
         }
 
         SelectedSceneOption = SceneOptions.FirstOrDefault(
@@ -361,16 +366,22 @@ public partial class NodeGraphViewModel : ViewModelBase
     private void BuildGraph()
     {
         string? sceneId = SelectedSceneOption?.Id;
-        SceneInfo? scene = string.IsNullOrWhiteSpace(sceneId)
+        bool unassignedScene = sceneId == OptionIds.Unassigned;
+        SceneInfo? scene = string.IsNullOrWhiteSpace(sceneId) || unassignedScene
             ? null
             : _sceneContext[sceneId];
 
-        LineInfo[] lines = scene is null
-            ? []
-            : _lineContext.Items
-                .Where(line => line.SceneUid == scene.Uid)
+        LineInfo[] lines = unassignedScene
+            ? _lineContext.Items
+                .Where(line => line.SceneUid is null)
                 .OrderBy(line => line.Id)
-                .ToArray();
+                .ToArray()
+            : scene is null
+                ? []
+                : _lineContext.Items
+                    .Where(line => line.SceneUid == scene.Uid)
+                    .OrderBy(line => line.Id)
+                    .ToArray();
 
         SelectedNode = null;
         SelectedEdge = null;
@@ -408,13 +419,15 @@ public partial class NodeGraphViewModel : ViewModelBase
             maxY = Math.Max(maxY, y + node.Height);
         }
 
-        if (scene is not null)
+        if (scene is not null || unassignedScene)
         {
             for (int i = 0; i < _lineLinkContext.Count; i++)
             {
                 LineLinkInfo link = _lineLinkContext[i];
 
-                if (link.SceneUid != scene.Uid)
+                if (unassignedScene
+                        ? link.SceneUid is not null
+                        : link.SceneUid != scene!.Uid)
                 {
                     continue;
                 }
@@ -472,7 +485,7 @@ public partial class NodeGraphViewModel : ViewModelBase
         NodeSceneUid = line.SceneUid;
         NodeSceneId = _sceneContext.Items
             .FirstOrDefault(scene => scene.Uid == line.SceneUid)?.Id
-            ?? line.SceneUid.ToString();
+            ?? string.Empty;
         NodeId = line.Id;
         NodeDisplayTypeOption = DisplayTypeOptions.FirstOrDefault(option => option.Value == line.DisplayType);
         NodeFlowTypeOption = FlowTypeOptions.FirstOrDefault(option => option.Value == line.FlowType);

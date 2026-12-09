@@ -77,7 +77,7 @@ public sealed partial class ProjectCommands
         }
         catch (Exception e)
         {
-            _logService.Error($"项目打开失败：{e.Message}");
+            _logService.Error($"项目打开失败：{e}");
         }
     }
 

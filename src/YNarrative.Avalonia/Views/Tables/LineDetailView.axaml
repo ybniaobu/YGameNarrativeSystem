@@ -22,7 +22,11 @@
                     <TextBlock Grid.Row="1" Grid.Column="0" Text="Chapter UID" Foreground="#777777" />
                     <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ChapterUid}" />
                     <TextBlock Grid.Row="2" Grid.Column="0" Text="Scene" Foreground="#777777" />
-                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding SceneId}" />
+                    <ComboBox Grid.Row="2"
+                              Grid.Column="1"
+                              ItemsSource="{Binding SceneOptions}"
+                              DisplayMemberBinding="{Binding DisplayName}"
+                              SelectedItem="{Binding SelectedSceneOption, Mode=TwoWay}" />
                     <TextBlock Grid.Row="3" Grid.Column="0" Text="Scene UID" Foreground="#777777" />
                     <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding SceneUid}" />
                 </Grid>

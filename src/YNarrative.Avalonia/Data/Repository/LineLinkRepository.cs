@@ -1,5 +1,6 @@
 using System;
 using Microsoft.Data.Sqlite;
+using YNarrative.Avalonia.Data.Utilities;
 using YNarrative.Avalonia.Models;
 
 namespace YNarrative.Avalonia.Data;
@@ -44,8 +45,8 @@ public sealed class LineLinkRepository
             lineLinkData.Add(new LineLinkInfo
             {
                 Uid = reader.GetInt64(0),
-                ChapterUid = reader.GetInt64(1),
-                SceneUid = reader.GetInt64(2),
+                ChapterUid = reader.GetInt64OrNull(1),
+                SceneUid = reader.GetInt64OrNull(2),
                 FromLine = reader.GetInt64(3),
                 ToLine = reader.GetInt64(4),
                 Seq = reader.GetInt32(5),
@@ -157,8 +158,8 @@ public sealed class LineLinkRepository
     private static void AddParameters(SqliteCommand command, LineLinkInfo lineLinkInfo)
     {
         command.Parameters.AddWithValue("$uid", lineLinkInfo.Uid);
-        command.Parameters.AddWithValue("$chapterUid", lineLinkInfo.ChapterUid);
-        command.Parameters.AddWithValue("$sceneUid", lineLinkInfo.SceneUid);
+        command.Parameters.AddWithValue("$chapterUid", (object?) lineLinkInfo.ChapterUid ?? DBNull.Value);
+        command.Parameters.AddWithValue("$sceneUid", (object?) lineLinkInfo.SceneUid ?? DBNull.Value);
         command.Parameters.AddWithValue("$fromLine", lineLinkInfo.FromLine);
         command.Parameters.AddWithValue("$toLine", lineLinkInfo.ToLine);
         command.Parameters.AddWithValue("$seq", lineLinkInfo.Seq);

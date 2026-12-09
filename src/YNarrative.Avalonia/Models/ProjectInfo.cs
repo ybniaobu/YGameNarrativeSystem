@@ -3,6 +3,12 @@ using System.Collections.Generic;
 
 namespace YNarrative.Avalonia.Models;
 
+/// <summary>
+/// 表示 <c>project</c> 表中的一条项目记录。
+/// </summary>
+/// <remarks>
+/// 该类型是项目表的领域数据，保存在 ProjectSessionService 的项目数据中。
+/// </remarks>
 public sealed class ProjectInfo : IEntity
 {
     public string Name { get; set; } = "未命名项目";

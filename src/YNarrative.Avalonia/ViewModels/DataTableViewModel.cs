@@ -28,11 +28,11 @@ public partial class DataTableViewModel : ViewModelBase
         LogService logService = new();
 
         ChapterDataService chapterDataService = new(projectStorage);
-        ChapterTable = new ChapterTableViewModel(projectSessionService, chapterDataService);
+        ChapterTable = new ChapterTableViewModel(projectSessionService, chapterDataService, logService);
         ChapterDetail = new ChapterDetailViewModel(ChapterTable, projectSessionService, chapterDataService, logService);
 
         CharacterDataService characterDataService = new(projectStorage);
-        CharacterTable = new CharacterTableViewModel(projectSessionService, characterDataService);
+        CharacterTable = new CharacterTableViewModel(projectSessionService, characterDataService, logService);
         CharacterDetail = new CharacterDetailViewModel(CharacterTable, projectSessionService, characterDataService, logService);
 
         SceneDataService sceneDataService = new(projectStorage);

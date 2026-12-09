@@ -17,66 +17,30 @@ namespace YNarrative.Avalonia.ViewModels.Tables;
 /// </remarks>
 public partial class SceneLinkTableRow : ObservableObject
 {
-    /// <summary>
-    /// 获取连线的运行时唯一标识。
-    /// </summary>
     public long Uid { get; }
-
-    /// <summary>
-    /// 获取连线所属章节的 UID。
-    /// </summary>
-    public long ChapterUid { get; }
-
-    /// <summary>
-    /// 获取起点场景 UID。
-    /// </summary>
+    public long? ChapterUid { get; }
     public long FromScene { get; private set; }
-
-    /// <summary>
-    /// 获取终点场景 UID。
-    /// </summary>
     public long ToScene { get; private set; }
-
-    /// <summary>
-    /// 获取或设置起点场景业务 ID。
-    /// </summary>
+    
     [ObservableProperty]
     public partial string FromSceneId { get; set; } = string.Empty;
-
-    /// <summary>
-    /// 获取或设置终点场景业务 ID。
-    /// </summary>
+    
     [ObservableProperty]
     public partial string ToSceneId { get; set; } = string.Empty;
-
-    /// <summary>
-    /// 获取或设置连线标签。
-    /// </summary>
+    
     [ObservableProperty]
     public partial string Label { get; set; } = string.Empty;
-
-    /// <summary>
-    /// 获取或设置连线说明。
-    /// </summary>
+    
     [ObservableProperty]
     public partial string Description { get; set; } = string.Empty;
-
-    /// <summary>
-    /// 获取或设置连线颜色。
-    /// </summary>
+    
     [ObservableProperty]
     public partial string Color { get; set; } = string.Empty;
-
-    /// <summary>
-    /// 获取或设置连线样式。
-    /// </summary>
+    
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StyleText))]
     public partial LinkStyle Style { get; set; } = LinkStyle.Solid;
-
-    /// <summary>
-    /// 获取连线样式的显示名称。
-    /// </summary>
+    
     public string StyleText => Style.ToDisplayName();
 
     /// <summary>
@@ -190,6 +154,7 @@ public partial class SceneLinkTableViewModel : ViewModelBase
 
         ChapterOptions.Clear();
         ChapterOptions.Add(new StringOption(null, "全部章节"));
+        ChapterOptions.Add(new StringOption(OptionIds.Unassigned, "未归档"));
 
         for (int i = 0; i < _chapterContext.Count; i++)
         {
@@ -210,28 +175,29 @@ public partial class SceneLinkTableViewModel : ViewModelBase
     /// 新增一条场景连线。
     /// </summary>
     /// <remarks>
-    /// 必须选择具体章节，且该章节至少有两个场景。
-    /// 默认连接该章节中按业务 ID 排序的前两个场景。
+    /// 选择具体章节时连接该章节的前两个场景；
+    /// 未选择具体章节时连接全部场景中的前两个。
     /// </remarks>
     [RelayCommand]
     private void AddSceneLink()
     {
         string? chapterId = SelectedChapterOption?.Id;
+        bool unassigned = chapterId == OptionIds.Unassigned;
 
-        if (string.IsNullOrWhiteSpace(chapterId))
-        {
-            return;
-        }
+        ChapterInfo? chapter = string.IsNullOrWhiteSpace(chapterId) || unassigned
+            ? null
+            : _chapterContext[chapterId];
 
-        ChapterInfo? chapter = _chapterContext[chapterId];
-
-        if (chapter is null)
+        if (!unassigned && !string.IsNullOrWhiteSpace(chapterId) && chapter is null)
         {
             return;
         }
 
         SceneInfo[] scenes = _sceneContext.Items
-            .Where(scene => scene.ChapterUid == chapter.Uid)
+            .Where(scene =>
+                unassigned
+                    ? scene.ChapterUid is null
+                    : chapter is null || scene.ChapterUid == chapter.Uid)
             .OrderBy(scene => scene.Id)
             .Take(2)
             .ToArray();
@@ -244,7 +210,7 @@ public partial class SceneLinkTableViewModel : ViewModelBase
         SceneLinkInfo sceneLink = new()
         {
             Uid = UidGenerator.CreateUid(),
-            ChapterUid = chapter.Uid,
+            ChapterUid = chapter?.Uid,
             FromScene = scenes[0].Uid,
             ToScene = scenes[1].Uid,
             Label = string.Empty,
@@ -320,8 +286,9 @@ public partial class SceneLinkTableViewModel : ViewModelBase
     private void ApplyFilter()
     {
         string? chapterId = SelectedChapterOption?.Id;
+        bool unassigned = chapterId == OptionIds.Unassigned;
 
-        ChapterInfo? chapter = string.IsNullOrWhiteSpace(chapterId)
+        ChapterInfo? chapter = string.IsNullOrWhiteSpace(chapterId) || unassigned
             ? null
             : _chapterContext[chapterId];
 
@@ -332,6 +299,11 @@ public partial class SceneLinkTableViewModel : ViewModelBase
         for (int i = 0; i < _sceneLinkContext.Count; i++)
         {
             SceneLinkInfo sceneLink = _sceneLinkContext[i];
+
+            if (unassigned && sceneLink.ChapterUid is not null)
+            {
+                continue;
+            }
 
             if (chapter is not null && sceneLink.ChapterUid != chapter.Uid)
             {

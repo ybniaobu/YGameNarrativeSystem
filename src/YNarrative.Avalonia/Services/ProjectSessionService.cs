@@ -16,12 +16,12 @@ public sealed class ProjectSessionService
     // ================================================================================
     
     public TableData<ProjectInfo> ProjectData { get; } = new(1);
-    public KeyedTableData<ChapterInfo> ChapterData { get; } = new();
-    public KeyedTableData<CharacterInfo> CharacterData { get; } = new();
-    public KeyedTableData<SceneInfo> SceneData { get; } = new();
-    public TableData<SceneLinkInfo> SceneLinkData { get; } = new();
-    public KeyedTableData<LineInfo> LineData { get; } = new();
-    public TableData<LineLinkInfo> LineLinkData { get; } = new();
+    public KeyedTableData<ChapterInfo> ChapterData { get; } = new(3);
+    public KeyedTableData<CharacterInfo> CharacterData { get; } = new(10);
+    public KeyedTableData<SceneInfo> SceneData { get; } = new(20);
+    public TableData<SceneLinkInfo> SceneLinkData { get; } = new(20);
+    public KeyedTableData<LineInfo> LineData { get; } = new(100);
+    public TableData<LineLinkInfo> LineLinkData { get; } = new(100);
     public TableData<EditorMetaInfo> EditorMetaData { get; } = new(1);
     
     // ================================================================================
@@ -138,12 +138,6 @@ public sealed class ProjectSessionService
     private void InitializeAllContexts(SqliteConnection connection)
     {
         _projectRepository.Initialize(connection, ProjectData);
-        _chapterRepository.Initialize(connection, ChapterData);
-        _characterRepository.Initialize(connection, CharacterData);
-        // _sceneRepository.Initialize(connection, SceneData);
-        // _sceneLinkRepository.Initialize(connection, SceneLinkData);
-        // _lineRepository.Initialize(connection, LineData);
-        // _lineLinkRepository.Initialize(connection, LineLinkData);
     }
     
     private void LoadAllContexts(SqliteConnection connection)

@@ -15,8 +15,8 @@ namespace YNarrative.Avalonia.ViewModels.Tables;
 public partial class LineLinkTableRow : ObservableObject
 {
     public long Uid { get; }
-    public long ChapterUid { get; }
-    public long SceneUid { get; }
+    public long? ChapterUid { get; }
+    public long? SceneUid { get; }
     public long FromLine { get; private set; }
     public long ToLine { get; private set; }
 
@@ -115,6 +115,7 @@ public partial class LineLinkTableViewModel : ViewModelBase
 
         ChapterOptions.Clear();
         ChapterOptions.Add(new StringOption(null, "全部章节"));
+        ChapterOptions.Add(new StringOption(OptionIds.Unassigned, "未归档"));
 
         for (int i = 0; i < _chapterContext.Count; i++)
         {
@@ -132,29 +133,28 @@ public partial class LineLinkTableViewModel : ViewModelBase
     private void AddLineLink()
     {
         string? sceneId = SelectedSceneOption?.Id;
+        bool unassignedScene = string.IsNullOrWhiteSpace(sceneId) ||
+                               sceneId == OptionIds.Unassigned;
+        bool unassignedChapter = SelectedChapterOption?.Id == OptionIds.Unassigned;
 
-        if (string.IsNullOrWhiteSpace(sceneId))
+        SceneInfo? scene = unassignedScene
+            ? null
+            : _sceneContext[sceneId!];
+
+        if (!unassignedScene && scene is null)
         {
             return;
         }
 
-        SceneInfo? scene = _sceneContext[sceneId];
-
-        if (scene is null)
-        {
-            return;
-        }
-
-        ChapterInfo? chapter = _chapterContext.Items
-            .FirstOrDefault(item => item.Uid == scene.ChapterUid);
-
-        if (chapter is null)
-        {
-            return;
-        }
+        ChapterInfo? chapter = scene?.ChapterUid is long chapterUid
+            ? _chapterContext.Items.FirstOrDefault(item => item.Uid == chapterUid)
+            : null;
 
         LineInfo[] lines = _lineContext.Items
-            .Where(line => line.SceneUid == scene.Uid)
+            .Where(line =>
+                unassignedChapter
+                    ? line.ChapterUid is null
+                    : scene is null || line.SceneUid == scene.Uid)
             .OrderBy(line => line.Id)
             .Take(2)
             .ToArray();
@@ -167,8 +167,8 @@ public partial class LineLinkTableViewModel : ViewModelBase
         LineLinkInfo lineLink = new()
         {
             Uid = UidGenerator.CreateUid(),
-            ChapterUid = chapter.Uid,
-            SceneUid = scene.Uid,
+            ChapterUid = chapter?.Uid,
+            SceneUid = scene?.Uid,
             FromLine = lines[0].Uid,
             ToLine = lines[1].Uid,
             Seq = NextSeq(lines[0].Uid),
@@ -234,17 +234,24 @@ public partial class LineLinkTableViewModel : ViewModelBase
     {
         string? selectedSceneId = SelectedSceneOption?.Id;
         string? chapterId = SelectedChapterOption?.Id;
+        bool unassignedChapter = chapterId == OptionIds.Unassigned;
 
-        ChapterInfo? chapter = string.IsNullOrWhiteSpace(chapterId)
+        ChapterInfo? chapter = string.IsNullOrWhiteSpace(chapterId) || unassignedChapter
             ? null
             : _chapterContext[chapterId];
 
         SceneOptions.Clear();
         SceneOptions.Add(new StringOption(null, "全部场景"));
+        SceneOptions.Add(new StringOption(OptionIds.Unassigned, "未归档场景"));
 
         for (int i = 0; i < _sceneContext.Count; i++)
         {
             SceneInfo scene = _sceneContext[i];
+
+            if (unassignedChapter && scene.ChapterUid is not null)
+            {
+                continue;
+            }
 
             if (chapter is not null && scene.ChapterUid != chapter.Uid)
             {
@@ -264,11 +271,13 @@ public partial class LineLinkTableViewModel : ViewModelBase
     {
         string? chapterId = SelectedChapterOption?.Id;
         string? sceneId = SelectedSceneOption?.Id;
+        bool unassignedChapter = chapterId == OptionIds.Unassigned;
+        bool unassignedScene = sceneId == OptionIds.Unassigned;
 
-        ChapterInfo? chapter = string.IsNullOrWhiteSpace(chapterId)
+        ChapterInfo? chapter = string.IsNullOrWhiteSpace(chapterId) || unassignedChapter
             ? null
             : _chapterContext[chapterId];
-        SceneInfo? scene = string.IsNullOrWhiteSpace(sceneId)
+        SceneInfo? scene = string.IsNullOrWhiteSpace(sceneId) || unassignedScene
             ? null
             : _sceneContext[sceneId];
 
@@ -280,7 +289,17 @@ public partial class LineLinkTableViewModel : ViewModelBase
         {
             LineLinkInfo lineLink = _lineLinkContext[i];
 
+            if (unassignedChapter && lineLink.ChapterUid is not null)
+            {
+                continue;
+            }
+
             if (chapter is not null && lineLink.ChapterUid != chapter.Uid)
+            {
+                continue;
+            }
+
+            if (unassignedScene && lineLink.SceneUid is not null)
             {
                 continue;
             }

@@ -38,9 +38,14 @@ public partial class LineDetailViewModel : ViewModelBase
     public LineTableRow? SelectedRow => _lineTable.SelectedRow;
     public bool HasSelectedRow => _lineTable.HasSelectedRow;
     public long Uid => SelectedRow?.Uid ?? 0;
-    public long ChapterUid => SelectedRow?.ChapterUid ?? 0;
-    public long SceneUid => SelectedRow?.SceneUid ?? 0;
+    public long? ChapterUid => SelectedRow?.ChapterUid;
+    public long? SceneUid => SelectedRow?.SceneUid;
     public string SceneId => SelectedRow?.SceneId ?? string.Empty;
+
+    public ObservableCollection<StringOption> SceneOptions { get; } = new();
+
+    [ObservableProperty]
+    public partial StringOption? SelectedSceneOption { get; set; }
 
     public IReadOnlyList<EnumOption<LineDisplayType>> DisplayTypeOptions { get; } =
     [
@@ -145,6 +150,14 @@ public partial class LineDetailViewModel : ViewModelBase
         {
             string oldId = line.Id;
 
+            SceneInfo? scene = SelectedSceneOption?.Id is string sceneId &&
+                               sceneId != OptionIds.Unassigned
+                ? _sceneContext[sceneId]
+                : null;
+
+            line.SceneUid = scene?.Uid;
+            line.ChapterUid = scene?.ChapterUid;
+
             line.Id = Id.Trim();
             line.DisplayType = DisplayTypeOption?.Value ?? LineDisplayType.Common;
             line.FlowType = FlowTypeOption?.Value ?? LineFlowType.Next;
@@ -193,6 +206,7 @@ public partial class LineDetailViewModel : ViewModelBase
         LineTableRow? selected = SelectedRow;
 
         RefreshCharacterOptions();
+        RefreshSceneOptions(selected?.SceneUid);
 
         if (selected is null)
         {
@@ -239,5 +253,25 @@ public partial class LineDetailViewModel : ViewModelBase
             CharacterInfo character = _characterContext[i];
             CharacterOptions.Add(new StringOption(character.Id, character.Name));
         }
+    }
+
+    private void RefreshSceneOptions(long? sceneUid)
+    {
+        SceneOptions.Clear();
+        SceneOptions.Add(new StringOption(OptionIds.Unassigned, "未归档场景"));
+
+        for (int i = 0; i < _sceneContext.Count; i++)
+        {
+            SceneInfo scene = _sceneContext[i];
+            SceneOptions.Add(new StringOption(scene.Id, $"{scene.Id} {scene.Title}"));
+        }
+
+        string selectedId = sceneUid is long uid
+            ? _sceneContext.Items.FirstOrDefault(scene => scene.Uid == uid)?.Id
+              ?? OptionIds.Unassigned
+            : OptionIds.Unassigned;
+
+        SelectedSceneOption = SceneOptions.FirstOrDefault(
+            option => option.Id == selectedId) ?? SceneOptions[0];
     }
 }

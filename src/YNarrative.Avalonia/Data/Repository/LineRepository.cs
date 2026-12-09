@@ -1,5 +1,6 @@
 using System;
 using Microsoft.Data.Sqlite;
+using YNarrative.Avalonia.Data.Utilities;
 using YNarrative.Avalonia.Models;
 
 namespace YNarrative.Avalonia.Data;
@@ -27,9 +28,9 @@ public sealed class LineRepository
                 id,
                 chapter_uid,
                 scene_uid,
+                character_uid,
                 display_type,
                 flow_type,
-                character_uid,
                 default_text,
                 once,
                 visible_if,
@@ -51,11 +52,11 @@ public sealed class LineRepository
             {
                 Uid = reader.GetInt64(0),
                 Id = reader.GetString(1),
-                ChapterUid = reader.GetInt64(2),
-                SceneUid = reader.GetInt64(3),
-                DisplayType = LineDisplayTypeExtensions.Parse(reader.GetString(4)),
-                FlowType = LineFlowTypeExtensions.Parse(reader.GetString(5)),
-                CharacterUid = reader.IsDBNull(6) ? null : reader.GetInt64(6),
+                ChapterUid = reader.GetInt64OrNull(2),
+                SceneUid = reader.GetInt64OrNull(3),
+                CharacterUid = reader.GetInt64OrNull(4),
+                DisplayType = LineDisplayTypeExtensions.Parse(reader.GetString(5)),
+                FlowType = LineFlowTypeExtensions.Parse(reader.GetString(6)),
                 DefaultText = reader.GetString(7),
                 Once = reader.GetInt64(8) != 0,
                 VisibleIf = reader.GetString(9),
@@ -87,9 +88,9 @@ public sealed class LineRepository
                 id,
                 chapter_uid,
                 scene_uid,
+                character_uid,
                 display_type,
                 flow_type,
-                character_uid,
                 default_text,
                 once,
                 visible_if,
@@ -105,9 +106,9 @@ public sealed class LineRepository
                 $id,
                 $chapterUid,
                 $sceneUid,
+                $characterUid,
                 $displayType,
                 $flowType,
-                $characterUid,
                 $defaultText,
                 $once,
                 $visibleIf,
@@ -146,9 +147,9 @@ public sealed class LineRepository
             SET id = $id,
                 chapter_uid = $chapterUid,
                 scene_uid = $sceneUid,
+                character_uid = $characterUid,
                 display_type = $displayType,
                 flow_type = $flowType,
-                character_uid = $characterUid,
                 default_text = $defaultText,
                 once = $once,
                 visible_if = $visibleIf,
@@ -195,13 +196,11 @@ public sealed class LineRepository
     {
         command.Parameters.AddWithValue("$uid", lineInfo.Uid);
         command.Parameters.AddWithValue("$id", lineInfo.Id);
-        command.Parameters.AddWithValue("$chapterUid", lineInfo.ChapterUid);
-        command.Parameters.AddWithValue("$sceneUid", lineInfo.SceneUid);
+        command.Parameters.AddWithValue("$chapterUid", (object?) lineInfo.ChapterUid ?? DBNull.Value);
+        command.Parameters.AddWithValue("$sceneUid", (object?) lineInfo.SceneUid ?? DBNull.Value);
+        command.Parameters.AddWithValue("$characterUid", (object?) lineInfo.CharacterUid ?? DBNull.Value);
         command.Parameters.AddWithValue("$displayType", lineInfo.DisplayType.ToStorageValue());
         command.Parameters.AddWithValue("$flowType", lineInfo.FlowType.ToStorageValue());
-        command.Parameters.AddWithValue(
-            "$characterUid",
-            (object?) lineInfo.CharacterUid ?? DBNull.Value);
         command.Parameters.AddWithValue("$defaultText", lineInfo.DefaultText);
         command.Parameters.AddWithValue("$once", lineInfo.Once ? 1 : 0);
         command.Parameters.AddWithValue("$visibleIf", lineInfo.VisibleIf);

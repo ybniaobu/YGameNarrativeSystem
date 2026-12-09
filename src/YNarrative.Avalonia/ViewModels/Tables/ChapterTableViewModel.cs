@@ -1,5 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.ObjectModel;
+using Microsoft.Data.Sqlite;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using YNarrative.Avalonia.Models;
@@ -12,7 +13,7 @@ namespace YNarrative.Avalonia.ViewModels.Tables;
 /// 表示 <c>chapters</c> 表格中的一行显示数据，供 TableView 绑定。
 /// </summary>
 /// <remarks>
-/// <see cref="ChapterTableRow"/> 只负责显示，数据仍以 <see cref="ChapterInfo"/> 为准
+/// 该类只负责显示，数据仍以 <see cref="ChapterInfo"/> 为准
 /// TODO: 未来大型表格可能需要使用虚拟化技术来优化性能。
 /// </remarks>
 public partial class ChapterTableRow : ObservableObject
@@ -62,9 +63,7 @@ public partial class ChapterTableRow : ObservableObject
         Description = chapter.Description;
         Note = chapter.Note;
         Status = chapter.Status;
-        UpdatedAt = chapter.UpdatedAt
-            .ToLocalTime()
-            .ToString("yyyy-MM-dd HH:mm:ss");
+        UpdatedAt = chapter.UpdatedAt.ToDisplayText();
     }
 }
 
@@ -73,17 +72,22 @@ public partial class ChapterTableRow : ObservableObject
 /// </summary>
 public partial class ChapterTableViewModel : ViewModelBase
 {
+    private readonly KeyedTableData<ChapterInfo> _chapterData;
+    
     private readonly ProjectSessionService _projectSessionService;
-    private readonly KeyedTableData<ChapterInfo> _chapterContext;
-    
     private readonly ChapterDataService _chapterDataService;
+    private readonly LogService _logService;
     
-    public ChapterTableViewModel(ProjectSessionService projectSessionService, ChapterDataService chapterDataService)
+    public ChapterTableViewModel(
+        ProjectSessionService projectSessionService, 
+        ChapterDataService chapterDataService, 
+        LogService logService)
     {
-        _projectSessionService = projectSessionService;
-        _chapterContext = projectSessionService.ChapterData;
+        _chapterData = projectSessionService.ChapterData;
         
+        _projectSessionService = projectSessionService;
         _chapterDataService = chapterDataService;
+        _logService = logService;
         
         _projectSessionService.ProjectOpened += OnProjectOpened;
         _projectSessionService.ProjectClosed += OnProjectClosed;
@@ -129,9 +133,17 @@ public partial class ChapterTableViewModel : ViewModelBase
             UpdatedAt = DateTimeOffset.UtcNow
         };
 
-        _chapterDataService.AddChapter(chapter); // TODO：加入保存功能后，移出
+        try
+        {
+            _chapterDataService.AddChapter(chapter); // TODO：加入保存功能后，移出
+        }
+        catch (SqliteException e)
+        {
+            _logService.Error($"添加章节失败: {e.Message}");
+            return;
+        }
         
-        _chapterContext.Add(chapter);
+        _chapterData.Add(chapter);
         ChapterTableRow row = new(chapter);
         Rows.Add(row);
         SelectedRowIndex = Rows.Count - 1;
@@ -150,15 +162,25 @@ public partial class ChapterTableViewModel : ViewModelBase
         ChapterTableRow? selected = SelectedRow;
         if (selected is null) return;
         
-        ChapterInfo? chapter = _chapterContext[selected.Id];
+        ChapterInfo? chapter = _chapterData[selected.Id];
         if (chapter is null) return;
 
-        _chapterDataService.DeleteChapter(chapter); // TODO：加入保存功能后，移出
-        _chapterContext.Remove(chapter);
-        Rows.RemoveAt(SelectedRowIndex);
-
+        try
+        {
+            _chapterDataService.DeleteChapter(chapter); // TODO：加入保存功能后，移出
+        }
+        catch (SqliteException e)
+        {
+            _logService.Error($"删除章节失败: {e.Message}");
+            return;
+        }
+        
+        _chapterData.Remove(chapter);
+        int index = SelectedRowIndex;
+        Rows.RemoveAt(SelectedRowIndex); // 删除后会自动将 SelectedRowIndex 设置为 -1
+        
         // 如果删除的是最后一行，则选中前一行，否则选中当前行
-        SelectedRowIndex = Rows.Count == 0 ? -1 : Math.Min(SelectedRowIndex, Rows.Count - 1);
+        SelectedRowIndex = Rows.Count == 0 ? -1 : Math.Min(index, Rows.Count - 1);
     }
     
     // ================================================================================
@@ -170,9 +192,10 @@ public partial class ChapterTableViewModel : ViewModelBase
     /// </summary>
     private void OnProjectOpened()
     {
-        for (int i = 0; i < _chapterContext.Count; i++)
+        for (int i = 0; i < _chapterData.Count; i++)
         {
-            ChapterInfo chapter = _chapterContext[i];
+            ChapterInfo chapter = _chapterData[i];
+            if (chapter.Uid == long.MaxValue) continue; // 忽略占位章节
             Rows.Add(new ChapterTableRow(chapter));
         }
     }
@@ -194,9 +217,9 @@ public partial class ChapterTableViewModel : ViewModelBase
     {
         int maxNumber = 0;
 
-        for (int i = 0; i < _chapterContext.Count; i++)
+        for (int i = 0; i < _chapterData.Count; i++)
         {
-            ChapterInfo row = _chapterContext[i];
+            ChapterInfo row = _chapterData[i];
             if (!row.Id.StartsWith("ch", StringComparison.OrdinalIgnoreCase))
             {
                 continue;
@@ -208,6 +231,6 @@ public partial class ChapterTableViewModel : ViewModelBase
             }
         }
 
-        return $"ch{maxNumber + 1:00}"; // 两位数
+        return $"ch{maxNumber + 1:00}"; // 两位
     }
 }

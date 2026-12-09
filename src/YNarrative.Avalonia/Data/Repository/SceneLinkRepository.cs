@@ -1,5 +1,6 @@
 using System;
 using Microsoft.Data.Sqlite;
+using YNarrative.Avalonia.Data.Utilities;
 using YNarrative.Avalonia.Models;
 
 namespace YNarrative.Avalonia.Data;
@@ -10,7 +11,7 @@ namespace YNarrative.Avalonia.Data;
 public sealed class SceneLinkRepository
 {
     /// <summary>
-    /// 从 <c>scene_links</c> 表读取全部场景连线，并按 <c>from_scene</c> 排序，并加入对应的场景连线表内存数据当中。
+    /// 从 <c>scene_links</c> 表读取全部场景连线，并按 <c>from_scene</c>、<c>to_scene</c> 的 id 排序，并加入对应的场景连线表内存数据当中。
     /// </summary>
     /// <param name="connection">SQLite 数据库连接。</param>
     /// <param name="sceneLinkData">接收数据的场景连线表内存数据。</param>
@@ -32,8 +33,9 @@ public sealed class SceneLinkRepository
                 sl.color,
                 sl.style
             FROM scene_links AS sl
-            JOIN scenes AS s ON sl.from_scene = s.uid
-            ORDER BY s.id;
+            JOIN scenes AS fs ON sl.from_scene = fs.uid
+            JOIN scenes AS ts ON ts.uid = sl.to_scene
+            ORDER BY fs.id, ts.id;
             """;
 
         using SqliteDataReader reader = command.ExecuteReader();
@@ -43,7 +45,7 @@ public sealed class SceneLinkRepository
             sceneLinkData.Add(new SceneLinkInfo
             {
                 Uid = reader.GetInt64(0),
-                ChapterUid = reader.GetInt64(1),
+                ChapterUid = reader.GetInt64OrNull(1),
                 FromScene = reader.GetInt64(2),
                 ToScene = reader.GetInt64(3),
                 Label = reader.GetString(4),
@@ -157,7 +159,7 @@ public sealed class SceneLinkRepository
     private static void AddParameters(SqliteCommand command, SceneLinkInfo sceneLinkInfo)
     {
         command.Parameters.AddWithValue("$uid", sceneLinkInfo.Uid);
-        command.Parameters.AddWithValue("$chapterUid", sceneLinkInfo.ChapterUid);
+        command.Parameters.AddWithValue("$chapterUid", (object?) sceneLinkInfo.ChapterUid ?? DBNull.Value);
         command.Parameters.AddWithValue("$fromScene", sceneLinkInfo.FromScene);
         command.Parameters.AddWithValue("$toScene", sceneLinkInfo.ToScene);
         command.Parameters.AddWithValue("$label", sceneLinkInfo.Label);

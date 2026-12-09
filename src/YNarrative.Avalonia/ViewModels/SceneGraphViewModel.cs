@@ -103,7 +103,7 @@ public partial class SceneGraphViewModel : ViewModelBase
     public partial double GraphHeight { get; set; } = 1800;
 
     [ObservableProperty] public partial long NodeUid { get; set; }
-    [ObservableProperty] public partial long NodeChapterUid { get; set; }
+    [ObservableProperty] public partial long? NodeChapterUid { get; set; }
     [ObservableProperty] public partial string NodeId { get; set; } = string.Empty;
     [ObservableProperty] public partial string NodeTitle { get; set; } = string.Empty;
     [ObservableProperty] public partial string NodeDescription { get; set; } = string.Empty;
@@ -253,6 +253,7 @@ public partial class SceneGraphViewModel : ViewModelBase
         string? selectedChapterId = SelectedChapterOption?.Id;
 
         ChapterOptions.Clear();
+        ChapterOptions.Add(new StringOption(OptionIds.Unassigned, "未归档"));
 
         for (int i = 0; i < _chapterContext.Count; i++)
         {
@@ -270,16 +271,22 @@ public partial class SceneGraphViewModel : ViewModelBase
     private void BuildGraph()
     {
         string? chapterId = SelectedChapterOption?.Id;
-        ChapterInfo? chapter = string.IsNullOrWhiteSpace(chapterId)
+        bool unassigned = chapterId == OptionIds.Unassigned;
+        ChapterInfo? chapter = string.IsNullOrWhiteSpace(chapterId) || unassigned
             ? null
             : _chapterContext[chapterId];
 
-        SceneInfo[] scenes = chapter is null
-            ? []
-            : _sceneContext.Items
-                .Where(scene => scene.ChapterUid == chapter.Uid)
+        SceneInfo[] scenes = unassigned
+            ? _sceneContext.Items
+                .Where(scene => scene.ChapterUid is null)
                 .OrderBy(scene => scene.Id)
-                .ToArray();
+                .ToArray()
+            : chapter is null
+                ? []
+                : _sceneContext.Items
+                    .Where(scene => scene.ChapterUid == chapter.Uid)
+                    .OrderBy(scene => scene.Id)
+                    .ToArray();
 
         SelectedNode = null;
         SelectedEdge = null;
@@ -317,13 +324,15 @@ public partial class SceneGraphViewModel : ViewModelBase
             maxY = Math.Max(maxY, y + node.Height);
         }
 
-        if (chapter is not null)
+        if (chapter is not null || unassigned)
         {
             for (int i = 0; i < _sceneLinkContext.Count; i++)
             {
                 SceneLinkInfo link = _sceneLinkContext[i];
 
-                if (link.ChapterUid != chapter.Uid)
+                if (unassigned
+                        ? link.ChapterUid is not null
+                        : link.ChapterUid != chapter!.Uid)
                 {
                     continue;
                 }

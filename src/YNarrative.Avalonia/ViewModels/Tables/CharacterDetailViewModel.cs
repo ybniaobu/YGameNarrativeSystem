@@ -17,7 +17,7 @@ public partial class CharacterDetailViewModel : ViewModelBase
 {
     private readonly CharacterTableViewModel _characterTable;
     
-    private readonly KeyedTableData<CharacterInfo> _characterContext;
+    private readonly KeyedTableData<CharacterInfo> _characterData;
     
     private readonly CharacterDataService _characterDataService;
     private readonly LogService _logService;
@@ -31,7 +31,7 @@ public partial class CharacterDetailViewModel : ViewModelBase
         _characterTable = characterTable;
         _characterTable.PropertyChanged += OnCharacterTablePropertyChanged;
 
-        _characterContext = projectSessionService.CharacterData;
+        _characterData = projectSessionService.CharacterData;
         
         _characterDataService = characterDataService;
         _logService = logService;
@@ -44,16 +44,7 @@ public partial class CharacterDetailViewModel : ViewModelBase
     public CharacterTableRow? SelectedRow => _characterTable.SelectedRow;
     public bool HasSelectedRow => _characterTable.HasSelectedRow;
     
-    public IReadOnlyList<EnumOption<CharacterType>> TypeOptions { get; } =
-    [
-        new(CharacterType.Player, CharacterType.Player.ToDisplayName()),
-        new(CharacterType.Main, CharacterType.Main.ToDisplayName()),
-        new(CharacterType.Supporting, CharacterType.Supporting.ToDisplayName()),
-        new(CharacterType.Npc, CharacterType.Npc.ToDisplayName()),
-        new(CharacterType.Extra, CharacterType.Extra.ToDisplayName()),
-        new(CharacterType.Narrator, CharacterType.Narrator.ToDisplayName()),
-        new(CharacterType.System, CharacterType.System.ToDisplayName())
-    ];
+    public CharacterType[] TypeOptions { get; } = Enum.GetValues<CharacterType>();
     
     public long Uid => SelectedRow?.Uid ?? 0;
     
@@ -67,7 +58,7 @@ public partial class CharacterDetailViewModel : ViewModelBase
     public partial string Color { get; set; } = string.Empty;
     
     [ObservableProperty]
-    public partial EnumOption<CharacterType>? CharacterTypeOption { get; set; }
+    public partial CharacterType CharacterType { get; set; } = CharacterType.Npc;
     
     [ObservableProperty]
     public partial string Description { get; set; } = string.Empty;
@@ -90,7 +81,7 @@ public partial class CharacterDetailViewModel : ViewModelBase
     {
         if (!HasSelectedRow) return;
 
-        CharacterInfo? character = _characterContext[SelectedRow!.Id];
+        CharacterInfo? character = _characterData[SelectedRow!.Id];
         if (character is null)
         {
             _logService.Error("保存失败：未找到角色信息");
@@ -104,16 +95,15 @@ public partial class CharacterDetailViewModel : ViewModelBase
             character.Id = Id.Trim();
             character.Name = Name.Trim();
             character.Color = Color.Trim();
-            character.Type = CharacterTypeOption?.Value ?? CharacterType.Npc;
+            character.Type = CharacterType;
             character.Description = Description.Trim();
             character.Note = Note.Trim();
 
+            // TODO：这里存在一个问题：若数据库更新报错，但角色数据已经更新了，会导致数据不一致。这里先不解决，等保存功能完善后再处理。
             _characterDataService.UpdateCharacter(character);  // TODO：加入保存功能后，移出
             
-            _characterContext.UpdateKey(character, oldId);
+            _characterData.UpdateKey(character, oldId);
             SelectedRow.Update(character);
-
-            _logService.Info("已保存");
         }
         catch (Exception e)
         {
@@ -152,7 +142,7 @@ public partial class CharacterDetailViewModel : ViewModelBase
             Id = string.Empty;
             Name = string.Empty;
             Color = string.Empty;
-            CharacterTypeOption = null;
+            CharacterType = CharacterType.Npc;
             Description = string.Empty;
             Note = string.Empty;
             return;
@@ -161,7 +151,7 @@ public partial class CharacterDetailViewModel : ViewModelBase
         Id = selected.Id;
         Name = selected.Name;
         Color = selected.Color;
-        CharacterTypeOption = TypeOptions.FirstOrDefault(option => option.Value == selected.Type);
+        CharacterType = selected.Type;
         Description = selected.Description;
         Note = selected.Note;
     }

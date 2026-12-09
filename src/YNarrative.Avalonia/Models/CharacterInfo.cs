@@ -4,8 +4,7 @@ namespace YNarrative.Avalonia.Models;
 /// 表示 <c>characters</c> 表中的一条角色记录。
 /// </summary>
 /// <remarks>
-/// 该类型是角色的领域数据，保存在 ProjectSessionService 的角色上下文中。
-/// 表格显示使用 <c>CharacterTableRow</c>，数据库读写由仓储负责。
+/// 该类型是角色表的领域数据，保存在 ProjectSessionService 的角色数据中。
 /// </remarks>
 public sealed class CharacterInfo : IKeyedEntity
 {

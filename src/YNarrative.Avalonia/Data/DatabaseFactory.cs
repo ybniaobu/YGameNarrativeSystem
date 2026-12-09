@@ -78,10 +78,11 @@ public sealed class DatabaseFactory
     /// <summary>
     /// 应用 SQLite PRAGMA 设置以优化数据库性能和行为
     /// <br/> 1. 启用外键约束
-    /// <br/> 2. 设置锁冲突等待超时为 5 秒
-    /// <br/> 3. 设置缓存大小为 32MB
-    /// <br/> 4. 设置内存映射大小为 256MB
-    /// <br/> 5. 设置 WAL 自动检查点为 1000 次写入（默认值为 1000）
+    /// <br/> 2. 设置同步模式为 NORMAL，以在性能和数据安全之间取得平衡
+    /// <br/> 3. 设置锁冲突等待超时为 5 秒
+    /// <br/> 4. 设置缓存大小为 32MB
+    /// <br/> 5. 设置内存映射大小为 256MB
+    /// <br/> 6. 设置 WAL 自动检查点为 1000 次写入（默认值为 1000）
     /// </summary>
     /// <param name="connection">SQLite 连接对象</param>
     private void ApplyPragmas(SqliteConnection connection)
@@ -90,6 +91,7 @@ public sealed class DatabaseFactory
         command.CommandText =
             """
             PRAGMA foreign_keys = ON;
+            PRAGMA synchronous = NORMAL;
             PRAGMA busy_timeout = 5000;
             PRAGMA cache_size = -32000;
             PRAGMA mmap_size = 268435456;
@@ -125,7 +127,7 @@ public sealed class DatabaseFactory
             );
 
             CREATE TABLE IF NOT EXISTS chapters (
-                uid           INTEGER PRIMARY KEY,
+                uid           INTEGER PRIMARY KEY CHECK (uid > 0),
                 id            TEXT NOT NULL UNIQUE,
                 title         TEXT NOT NULL,
                 title_locale  TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(title_locale)),
@@ -136,7 +138,7 @@ public sealed class DatabaseFactory
             );
 
             CREATE TABLE IF NOT EXISTS characters (
-                uid          INTEGER PRIMARY KEY,
+                uid          INTEGER PRIMARY KEY CHECK (uid > 0),
                 id           TEXT NOT NULL UNIQUE,
                 name         TEXT NOT NULL,
                 name_locale  TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(name_locale)),
@@ -148,10 +150,10 @@ public sealed class DatabaseFactory
             );
 
             CREATE TABLE IF NOT EXISTS scenes (
-                uid           INTEGER PRIMARY KEY,
-                chapter_uid   INTEGER NOT NULL REFERENCES chapters(uid) ON DELETE CASCADE,
+                uid           INTEGER PRIMARY KEY CHECK (uid > 0),
                 id            TEXT NOT NULL UNIQUE,
-                entry_line    INTEGER,
+                chapter_uid   INTEGER REFERENCES chapters(uid) ON DELETE SET NULL,
+                entry_line    INTEGER REFERENCES lines(uid) ON DELETE SET NULL,
                 title         TEXT NOT NULL,
                 type          TEXT NOT NULL DEFAULT 'main'
                               CHECK (type IN ('main', 'side', 'bond', 'event', 'ambient', 'passerby', 'shop', 'tutorial', 'cutscene')),
@@ -164,8 +166,8 @@ public sealed class DatabaseFactory
             );
 
             CREATE TABLE IF NOT EXISTS scene_links (
-                uid          INTEGER PRIMARY KEY,
-                chapter_uid  INTEGER NOT NULL REFERENCES chapters(uid) ON DELETE CASCADE,
+                uid          INTEGER PRIMARY KEY CHECK (uid > 0),
+                chapter_uid  INTEGER REFERENCES chapters(uid) ON DELETE SET NULL,
                 from_scene   INTEGER NOT NULL REFERENCES scenes(uid) ON DELETE CASCADE,
                 to_scene     INTEGER NOT NULL REFERENCES scenes(uid) ON DELETE CASCADE,
                 label        TEXT NOT NULL,
@@ -177,21 +179,21 @@ public sealed class DatabaseFactory
             );
 
             CREATE TABLE IF NOT EXISTS lines (
-                uid             INTEGER PRIMARY KEY,
+                uid             INTEGER PRIMARY KEY CHECK (uid > 0),
                 id              TEXT NOT NULL UNIQUE,
-                chapter_uid     INTEGER NOT NULL REFERENCES chapters(uid) ON DELETE CASCADE,
-                scene_uid       INTEGER NOT NULL REFERENCES scenes(uid) ON DELETE CASCADE,
+                chapter_uid     INTEGER REFERENCES chapters(uid) ON DELETE SET NULL,
+                scene_uid       INTEGER REFERENCES scenes(uid) ON DELETE SET NULL,
+                character_uid   INTEGER REFERENCES characters(uid) ON DELETE SET NULL,
                 display_type    TEXT NOT NULL DEFAULT 'common'
                                 CHECK (display_type IN ('common', 'option', 'stage', 'event', 'comment')),
                 flow_type       TEXT NOT NULL DEFAULT 'next'
                                 CHECK (flow_type IN ('next', 'choice', 'random', 'end')),
-                character_uid   INTEGER REFERENCES characters(uid) ON DELETE RESTRICT,
-                default_text    TEXT NOT NULL DEFAULT '',
+                default_text    TEXT NOT NULL,
                 once            INTEGER NOT NULL DEFAULT 0 CHECK (once IN (0, 1)),
-                visible_if      TEXT NOT NULL DEFAULT '',
-                enabled_if      TEXT NOT NULL DEFAULT '',
-                note            TEXT NOT NULL DEFAULT '',
-                color           TEXT NOT NULL DEFAULT '',
+                visible_if      TEXT NOT NULL,
+                enabled_if      TEXT NOT NULL,
+                note            TEXT NOT NULL,
+                color           TEXT NOT NULL,
                 pos_x           REAL NOT NULL DEFAULT 0,
                 pos_y           REAL NOT NULL DEFAULT 0,
                 status          TEXT NOT NULL DEFAULT 'draft'
@@ -199,9 +201,9 @@ public sealed class DatabaseFactory
             );
 
             CREATE TABLE IF NOT EXISTS line_links (
-                uid          INTEGER PRIMARY KEY,
-                chapter_uid  INTEGER NOT NULL REFERENCES chapters(uid) ON DELETE CASCADE,
-                scene_uid    INTEGER NOT NULL REFERENCES scenes(uid) ON DELETE CASCADE,
+                uid          INTEGER PRIMARY KEY CHECK (uid > 0),
+                chapter_uid  INTEGER REFERENCES chapters(uid) ON DELETE SET NULL,
+                scene_uid    INTEGER REFERENCES scenes(uid) ON DELETE SET NULL,
                 from_line    INTEGER NOT NULL REFERENCES lines(uid) ON DELETE CASCADE,
                 to_line      INTEGER NOT NULL REFERENCES lines(uid) ON DELETE CASCADE,
                 seq          INTEGER NOT NULL CHECK (seq >= 1),
@@ -213,7 +215,7 @@ public sealed class DatabaseFactory
             );
 
             CREATE INDEX IF NOT EXISTS idx_scenes_chapter       ON scenes(chapter_uid);
-            -- CREATE INDEX IF NOT EXISTS idx_scenes_entry         ON scenes(entry_line);
+            CREATE INDEX IF NOT EXISTS idx_scenes_entry         ON scenes(entry_line);
             CREATE INDEX IF NOT EXISTS idx_scene_links_chapter  ON scene_links(chapter_uid);
             CREATE INDEX IF NOT EXISTS idx_scene_links_from     ON scene_links(from_scene);
             CREATE INDEX IF NOT EXISTS idx_scene_links_to       ON scene_links(to_scene);

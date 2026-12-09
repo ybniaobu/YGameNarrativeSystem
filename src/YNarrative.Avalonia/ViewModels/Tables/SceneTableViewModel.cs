@@ -10,20 +10,21 @@ using YNarrative.Avalonia.Services;
 namespace YNarrative.Avalonia.ViewModels.Tables;
 
 /// <summary>
-/// 表示 <c>scenes</c> 表格中的一行显示数据。
+/// 表示 <c>scenes</c> 表格中的一行显示数据，供 TableView 绑定。
 /// </summary>
 /// <remarks>
-/// 该对象由 <see cref="SceneTableViewModel"/> 根据 <see cref="SceneInfo"/> 生成，
-/// 只承载表格显示所需的数据。
+/// 该类只负责显示，数据仍以 <see cref="SceneInfo"/> 为准
+/// TODO: 未来大型表格可能需要使用虚拟化技术来优化性能。
 /// </remarks>
 public partial class SceneTableRow : ObservableObject
 {
     public long Uid { get; }
     
-    public long ChapterUid { get; }
-    
     [ObservableProperty]
     public partial string Id { get; set; } = string.Empty;
+    
+    [ObservableProperty]
+    public partial long? ChapterUid { get; set; }
     
     [ObservableProperty]
     public partial long? EntryLine { get; set; }
@@ -65,7 +66,6 @@ public partial class SceneTableRow : ObservableObject
     public SceneTableRow(SceneInfo scene)
     {
         Uid = scene.Uid;
-        ChapterUid = scene.ChapterUid;
         Update(scene);
     }
 
@@ -75,6 +75,7 @@ public partial class SceneTableRow : ObservableObject
     /// <param name="scene">最新的场景数据。</param>
     public void Update(SceneInfo scene)
     {
+        ChapterUid = scene.ChapterUid;
         Id = scene.Id;
         EntryLine = scene.EntryLine;
         Title = scene.Title;
@@ -162,6 +163,7 @@ public partial class SceneTableViewModel : ViewModelBase
 
         ChapterOptions.Clear();
         ChapterOptions.Add(new StringOption(null, "全部章节"));
+        ChapterOptions.Add(new StringOption(OptionIds.Unassigned, "未归档"));
 
         for (int i = 0; i < _chapterContext.Count; i++)
         {
@@ -182,22 +184,21 @@ public partial class SceneTableViewModel : ViewModelBase
     /// 新增一个场景。
     /// </summary>
     /// <remarks>
-    /// 必须先在章节筛选框中选择具体章节。
-    /// 自动生成 <c>{章节ID}_sXXXX</c> 格式的业务 ID。
+    /// 未选择具体章节时创建未归档场景。
+    /// 有章节时自动生成 <c>{章节ID}_sXXXX</c>，未归档时生成 <c>sXXXX</c>。
     /// </remarks>
     [RelayCommand]
     private void AddScene()
     {
         string? chapterId = SelectedChapterOption?.Id;
+        bool unassigned = string.IsNullOrWhiteSpace(chapterId) ||
+                          chapterId == OptionIds.Unassigned;
 
-        if (string.IsNullOrWhiteSpace(chapterId))
-        {
-            return;
-        }
+        ChapterInfo? chapter = unassigned
+            ? null
+            : _chapterContext[chapterId!];
 
-        ChapterInfo? chapter = _chapterContext[chapterId];
-
-        if (chapter is null)
+        if (!unassigned && chapter is null)
         {
             return;
         }
@@ -205,8 +206,8 @@ public partial class SceneTableViewModel : ViewModelBase
         SceneInfo scene = new()
         {
             Uid = UidGenerator.CreateUid(),
-            ChapterUid = chapter.Uid,
-            Id = NextSceneId(chapter.Id),
+            ChapterUid = chapter?.Uid,
+            Id = NextSceneId(chapter?.Id),
             EntryLine = null,
             Title = "新场景",
             Type = SceneType.Main,
@@ -288,8 +289,9 @@ public partial class SceneTableViewModel : ViewModelBase
     private void ApplyFilter()
     {
         string? chapterId = SelectedChapterOption?.Id;
+        bool unassigned = chapterId == OptionIds.Unassigned;
 
-        ChapterInfo? chapter = string.IsNullOrWhiteSpace(chapterId)
+        ChapterInfo? chapter = string.IsNullOrWhiteSpace(chapterId) || unassigned
             ? null
             : _chapterContext[chapterId];
 
@@ -300,6 +302,11 @@ public partial class SceneTableViewModel : ViewModelBase
         for (int i = 0; i < _sceneContext.Count; i++)
         {
             SceneInfo scene = _sceneContext[i];
+
+            if (unassigned && scene.ChapterUid is not null)
+            {
+                continue;
+            }
 
             if (chapter is not null && scene.ChapterUid != chapter.Uid)
             {
@@ -315,10 +322,12 @@ public partial class SceneTableViewModel : ViewModelBase
     /// </summary>
     /// <param name="chapterId">所属章节 ID。</param>
     /// <returns>形如 <c>ch01_s0001</c> 的场景业务 ID。</returns>
-    private string NextSceneId(string chapterId)
+    private string NextSceneId(string? chapterId)
     {
-        string prefix = $"{chapterId}_s";
-        int maxNumber = 0;
+        string prefix = string.IsNullOrWhiteSpace(chapterId)
+            ? "ch00_s"
+            : $"{chapterId}_s";
+        int maxNumber = string.IsNullOrWhiteSpace(chapterId) ? -1 : 0;
 
         for (int i = 0; i < _sceneContext.Count; i++)
         {

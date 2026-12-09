@@ -1,5 +1,6 @@
 using System;
 using Microsoft.Data.Sqlite;
+using YNarrative.Avalonia.Data.Utilities;
 using YNarrative.Avalonia.Models;
 
 namespace YNarrative.Avalonia.Data;
@@ -9,36 +10,6 @@ namespace YNarrative.Avalonia.Data;
 /// </summary>
 public sealed class SceneRepository
 {
-    /// <summary>
-    /// 初始化 <c>scenes</c> 表的占位场景，并加入对应的场景表内存数据当中。
-    /// </summary>
-    /// <param name="connection">SQLite 数据库连接。</param>
-    /// <param name="sceneData">接收数据的场景表内存数据。</param>
-    /// <remarks>
-    /// 调用前应保证 sceneData 为空，该方法不会清空已有数据。
-    /// </remarks>
-    public void Initialize(SqliteConnection connection, KeyedTableData<SceneInfo> sceneData)
-    {
-        SceneInfo placeholder = new SceneInfo
-        {
-            Uid = long.MaxValue,
-            ChapterUid = long.MaxValue,
-            Id = "ch00_s0000",
-            EntryLine = null,
-            Title = "未归档场景",
-            Type = SceneType.Main,
-            Description = "系统占位场景。",
-            Note = "系统占位场景。",
-            Color = "#FFFFFF",
-            PosX = 0f,
-            PosY = 0f,
-            Status = Status.Draft
-        };
-
-        sceneData.Add(placeholder);
-        Insert(connection, placeholder);
-    }
-    
     /// <summary>
     /// 从 <c>scenes</c> 表读取全部场景，并按 <c>id</c> 排序，并加入对应的场景表内存数据当中。
     /// </summary>
@@ -54,8 +25,8 @@ public sealed class SceneRepository
             """
             SELECT
                 uid,
-                chapter_uid,
                 id,
+                chapter_uid,
                 entry_line,
                 title,
                 type,
@@ -76,9 +47,9 @@ public sealed class SceneRepository
             sceneData.Add(new SceneInfo
             {
                 Uid = reader.GetInt64(0),
-                ChapterUid = reader.GetInt64(1),
-                Id = reader.GetString(2),
-                EntryLine = reader.IsDBNull(3) ? null : reader.GetInt64(3),
+                Id = reader.GetString(1),
+                ChapterUid = reader.GetInt64OrNull(2),
+                EntryLine = reader.GetInt64OrNull(3),
                 Title = reader.GetString(4),
                 Type = SceneTypeExtensions.Parse(reader.GetString(5)),
                 Description = reader.GetString(6),
@@ -106,8 +77,8 @@ public sealed class SceneRepository
             """
             INSERT INTO scenes (
                 uid,
-                chapter_uid,
                 id,
+                chapter_uid,
                 entry_line,
                 title,
                 type,
@@ -120,8 +91,8 @@ public sealed class SceneRepository
             )
             VALUES (
                 $uid,
-                $chapterUid,
                 $id,
+                $chapterUid,
                 $entryLine,
                 $title,
                 $type,
@@ -157,8 +128,8 @@ public sealed class SceneRepository
         command.CommandText =
             """
             UPDATE scenes
-            SET chapter_uid = $chapterUid,
-                id = $id,
+            SET id = $id,
+                chapter_uid = $chapterUid,
                 entry_line = $entryLine,
                 title = $title,
                 type = $type,
@@ -204,11 +175,9 @@ public sealed class SceneRepository
     private static void AddParameters(SqliteCommand command, SceneInfo sceneInfo)
     {
         command.Parameters.AddWithValue("$uid", sceneInfo.Uid);
-        command.Parameters.AddWithValue("$chapterUid", sceneInfo.ChapterUid);
         command.Parameters.AddWithValue("$id", sceneInfo.Id);
-        command.Parameters.AddWithValue(
-            "$entryLine",
-            (object?) sceneInfo.EntryLine ?? DBNull.Value);
+        command.Parameters.AddWithValue("$chapterUid", (object?) sceneInfo.ChapterUid ?? DBNull.Value);
+        command.Parameters.AddWithValue("$entryLine", (object?) sceneInfo.EntryLine ?? DBNull.Value);
         command.Parameters.AddWithValue("$title", sceneInfo.Title);
         command.Parameters.AddWithValue("$type", sceneInfo.Type.ToStorageValue());
         command.Parameters.AddWithValue("$description", sceneInfo.Description);

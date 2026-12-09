@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -21,6 +22,7 @@ namespace YNarrative.Avalonia.ViewModels.Tables;
 public partial class SceneDetailViewModel : ViewModelBase
 {
     private readonly SceneTableViewModel _sceneTable;
+    private readonly KeyedTableData<ChapterInfo> _chapterContext;
     private readonly KeyedTableData<SceneInfo> _sceneContext;
     private readonly SceneDataService _sceneDataService;
     private readonly LogService _logService;
@@ -34,6 +36,7 @@ public partial class SceneDetailViewModel : ViewModelBase
         _sceneTable = sceneTable;
         _sceneTable.PropertyChanged += OnSceneTablePropertyChanged;
 
+        _chapterContext = projectSessionService.ChapterData;
         _sceneContext = projectSessionService.SceneData;
         _sceneDataService = sceneDataService;
         _logService = logService;
@@ -45,7 +48,12 @@ public partial class SceneDetailViewModel : ViewModelBase
 
     
     public long Uid => SelectedRow?.Uid ?? 0;
-    public long ChapterUid => SelectedRow?.ChapterUid ?? 0;
+    public long? ChapterUid => SelectedRow?.ChapterUid;
+
+    public ObservableCollection<StringOption> ChapterOptions { get; } = new();
+
+    [ObservableProperty]
+    public partial StringOption? SelectedChapterOption { get; set; }
     public string EntryLineText => SelectedRow?.EntryLine?.ToString() ?? string.Empty;
     
     public IReadOnlyList<EnumOption<SceneType>> TypeOptions { get; } =
@@ -122,6 +130,11 @@ public partial class SceneDetailViewModel : ViewModelBase
         {
             string oldId = scene.Id;
 
+            scene.ChapterUid = SelectedChapterOption?.Id is string chapterId &&
+                               chapterId != OptionIds.Unassigned
+                ? _chapterContext[chapterId]?.Uid
+                : null;
+
             scene.Id = Id.Trim();
             scene.Title = Title.Trim();
             scene.Type = SceneTypeOption?.Value ?? SceneType.Main;
@@ -185,9 +198,12 @@ public partial class SceneDetailViewModel : ViewModelBase
             Color = string.Empty;
             PosX = 0;
             PosY = 0;
+            ChapterOptions.Clear();
+            SelectedChapterOption = null;
             return;
         }
 
+        RefreshChapterOptions(selected.ChapterUid);
         Id = selected.Id;
         Title = selected.Title;
         SceneTypeOption = TypeOptions.FirstOrDefault(
@@ -199,5 +215,25 @@ public partial class SceneDetailViewModel : ViewModelBase
         Color = selected.Color;
         PosX = selected.PosX;
         PosY = selected.PosY;
+    }
+
+    private void RefreshChapterOptions(long? chapterUid)
+    {
+        ChapterOptions.Clear();
+        ChapterOptions.Add(new StringOption(OptionIds.Unassigned, "未归档"));
+
+        for (int i = 0; i < _chapterContext.Count; i++)
+        {
+            ChapterInfo chapter = _chapterContext[i];
+            ChapterOptions.Add(new StringOption(chapter.Id, $"{chapter.Id} {chapter.Title}"));
+        }
+
+        string selectedId = chapterUid is long uid
+            ? _chapterContext.Items.FirstOrDefault(chapter => chapter.Uid == uid)?.Id
+              ?? OptionIds.Unassigned
+            : OptionIds.Unassigned;
+
+        SelectedChapterOption = ChapterOptions.FirstOrDefault(
+            option => option.Id == selectedId) ?? ChapterOptions[0];
     }
 }

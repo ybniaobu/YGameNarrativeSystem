@@ -1,6 +1,7 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:tables="using:YNarrative.Avalonia.ViewModels.Tables"
+             xmlns:models="using:YNarrative.Avalonia.Models"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="800"
@@ -95,8 +96,13 @@
                     <ComboBox Grid.Row="2"
                               Grid.Column="1"
                               ItemsSource="{Binding StatusOptions}"
-                              DisplayMemberBinding="{Binding DisplayName}"
-                              SelectedItem="{Binding ChapterStatus, Mode=TwoWay}" />
+                              SelectedItem="{Binding ChapterStatus, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:Status">
+                                <TextBlock Text="{Binding Converter={StaticResource EnumDisplayConverter}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
 
                     <TextBlock Grid.Row="3"
                                Grid.Column="0"

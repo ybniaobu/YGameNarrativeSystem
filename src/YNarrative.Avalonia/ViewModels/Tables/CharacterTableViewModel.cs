@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using Microsoft.Data.Sqlite;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using YNarrative.Avalonia.Models;
@@ -12,7 +13,7 @@ namespace YNarrative.Avalonia.ViewModels.Tables;
 /// 表示 <c>characters</c> 表格中的一行显示数据，供 TableView 绑定。
 /// </summary>
 /// <remarks>
-/// <see cref="CharacterTableRow"/> 只负责显示，数据仍以 <see cref="CharacterInfo"/> 为准
+/// 该类只负责显示，数据仍以 <see cref="CharacterInfo"/> 为准
 /// TODO: 未来大型表格可能需要使用虚拟化技术来优化性能。
 /// </remarks>
 public partial class CharacterTableRow : ObservableObject
@@ -71,16 +72,22 @@ public partial class CharacterTableRow : ObservableObject
 /// </summary>
 public partial class CharacterTableViewModel : ViewModelBase
 {
-    private readonly ProjectSessionService _projectSessionService;
-    private readonly KeyedTableData<CharacterInfo> _characterContext;
-    private readonly CharacterDataService _characterDataService;
+    private readonly KeyedTableData<CharacterInfo> _characterData;
     
-    public CharacterTableViewModel(ProjectSessionService projectSessionService, CharacterDataService characterDataService)
+    private readonly ProjectSessionService _projectSessionService;
+    private readonly CharacterDataService _characterDataService;
+    private readonly LogService _logService;
+    
+    public CharacterTableViewModel(
+        ProjectSessionService projectSessionService, 
+        CharacterDataService characterDataService, 
+        LogService logService)
     {
-        _projectSessionService = projectSessionService;
-        _characterContext = projectSessionService.CharacterData;
+        _characterData = projectSessionService.CharacterData;
         
+        _projectSessionService = projectSessionService;
         _characterDataService = characterDataService;
+        _logService = logService;
 
         _projectSessionService.ProjectOpened += OnProjectOpened;
         _projectSessionService.ProjectClosed += OnProjectClosed;
@@ -109,8 +116,8 @@ public partial class CharacterTableViewModel : ViewModelBase
     /// 添加新角色。
     /// </summary>
     /// <remarks>
-    /// 自动生成 <c>Uid</c> 和 <c>char_XXXX</c> 格式的业务 ID，
-    /// 写入数据库后同步写入 <see cref="ProjectSessionService.ChapterData"/> 和 <see cref="Rows"/>，并选中新行。
+    /// 自动生成 <c>Uid</c> 和 <c>char*</c> 格式的业务 ID，
+    /// 写入数据库后同步写入 <see cref="ProjectSessionService.CharacterData"/> 和 <see cref="Rows"/>，并选中新行。
     /// </remarks>
     [RelayCommand]
     private void AddCharacter()
@@ -126,9 +133,17 @@ public partial class CharacterTableViewModel : ViewModelBase
             Note = string.Empty
         };
 
-        _characterDataService.AddCharacter(character); // TODO：加入保存功能后，移出
+        try
+        {
+            _characterDataService.AddCharacter(character); // TODO：加入保存功能后，移出
+        }
+        catch (SqliteException e)
+        {
+            _logService.Error($"添加角色失败: {e.Message}");
+            return;
+        }
 
-        _characterContext.Add(character);
+        _characterData.Add(character);
         CharacterTableRow row = new(character);
         Rows.Add(row);
         SelectedRowIndex = Rows.Count - 1;
@@ -147,25 +162,39 @@ public partial class CharacterTableViewModel : ViewModelBase
         CharacterTableRow? selected = SelectedRow;
         if (selected is null) return;
         
-        CharacterInfo? character = _characterContext[selected.Id];
+        CharacterInfo? character = _characterData[selected.Id];
         if (character is null) return;
 
-        _characterDataService.DeleteCharacter(character);
-        _characterContext.Remove(character);
-        Rows.RemoveAt(SelectedRowIndex);
+        try
+        {
+            _characterDataService.DeleteCharacter(character); // TODO：加入保存功能后，移出
+        }
+        catch (SqliteException e)
+        {
+            _logService.Error($"删除角色失败: {e.Message}");
+            return;
+        }
 
+        _characterData.Remove(character);
+        int index = SelectedRowIndex;
+        Rows.RemoveAt(SelectedRowIndex); // 删除后会自动将 SelectedRowIndex 设置为 -1
+        
         // 如果删除的是最后一行，则选中前一行，否则选中当前行
-        SelectedRowIndex = Rows.Count == 0 ? -1 : Math.Min(SelectedRowIndex, Rows.Count - 1);
+        SelectedRowIndex = Rows.Count == 0 ? -1 : Math.Min(index, Rows.Count - 1);
     }
+    
+    // ================================================================================
+    // 私有方法
+    // ================================================================================
 
     /// <summary>
     /// 项目打开后加载角色数据并重建显示表格行。
     /// </summary>
     private void OnProjectOpened()
     {
-        for (int i = 0; i < _characterContext.Count; i++)
+        for (int i = 0; i < _characterData.Count; i++)
         {
-            CharacterInfo character = _characterContext[i];
+            CharacterInfo character = _characterData[i];
             Rows.Add(new CharacterTableRow(character));
         }
     }
@@ -182,25 +211,25 @@ public partial class CharacterTableViewModel : ViewModelBase
     /// <summary>
     /// 生成下一个角色业务 ID。
     /// </summary>
-    /// <returns>形如 <c>char_0001</c> 的下一个角色业务 ID。</returns>
+    /// <returns>形如 <c>char0001</c> 的下一个角色业务 ID。</returns>
     private string NextCharacterId()
     {
         int maxNumber = 0;
 
-        for (int i = 0; i < _characterContext.Count; i++)
+        for (int i = 0; i < _characterData.Count; i++)
         {
-            CharacterInfo row = _characterContext[i];
-            if (!row.Id.StartsWith("char_", StringComparison.OrdinalIgnoreCase))
+            CharacterInfo row = _characterData[i];
+            if (!row.Id.StartsWith("char", StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
 
-            if (int.TryParse(row.Id.AsSpan(5), out int number))
+            if (int.TryParse(row.Id.AsSpan(4), out int number))
             {
                 maxNumber = Math.Max(maxNumber, number);
             }
         }
 
-        return $"char_{maxNumber + 1:0000}";
+        return $"char{maxNumber + 1:0000}"; // 四位
     }
 }
