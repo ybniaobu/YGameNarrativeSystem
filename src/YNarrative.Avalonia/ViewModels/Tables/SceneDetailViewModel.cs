@@ -1,29 +1,25 @@
 using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using YNarrative.Avalonia.Data;
 using YNarrative.Avalonia.Models;
+using YNarrative.Avalonia.Models.Utilities;
 using YNarrative.Avalonia.Services;
 
 namespace YNarrative.Avalonia.ViewModels.Tables;
 
 /// <summary>
-/// 编辑当前选中场景的详情。
+/// 表示当前选中场景详情的 ViewModel，编辑场景信息时使用。
 /// </summary>
-/// <remarks>
-/// 场景的 UID、所属章节和入口台词为只读；
-/// 标题、类型、状态、简介、备注、颜色和坐标可编辑。
-/// 保存时写入数据库，并同步场景上下文和表格行。
-/// </remarks>
 public partial class SceneDetailViewModel : ViewModelBase
 {
     private readonly SceneTableViewModel _sceneTable;
-    private readonly KeyedTableData<ChapterInfo> _chapterContext;
-    private readonly KeyedTableData<SceneInfo> _sceneContext;
+    
+    private readonly KeyedTableData<ChapterInfo> _chapterData;
+    private readonly KeyedTableData<SceneInfo> _sceneData;
+    
     private readonly SceneDataService _sceneDataService;
     private readonly LogService _logService;
     
@@ -36,58 +32,44 @@ public partial class SceneDetailViewModel : ViewModelBase
         _sceneTable = sceneTable;
         _sceneTable.PropertyChanged += OnSceneTablePropertyChanged;
 
-        _chapterContext = projectSessionService.ChapterData;
-        _sceneContext = projectSessionService.SceneData;
+        _chapterData = projectSessionService.ChapterData;
+        _sceneData = projectSessionService.SceneData;
+        
         _sceneDataService = sceneDataService;
         _logService = logService;
     }
-
+    
+    // ================================================================================
+    // 观察字段
+    // ================================================================================
     
     public SceneTableRow? SelectedRow => _sceneTable.SelectedRow;
     public bool HasSelectedRow => _sceneTable.HasSelectedRow;
-
     
-    public long Uid => SelectedRow?.Uid ?? 0;
-    public long? ChapterUid => SelectedRow?.ChapterUid;
-
     public ObservableCollection<StringOption> ChapterOptions { get; } = new();
 
     [ObservableProperty]
     public partial StringOption? SelectedChapterOption { get; set; }
-    public string EntryLineText => SelectedRow?.EntryLine?.ToString() ?? string.Empty;
     
-    public IReadOnlyList<EnumOption<SceneType>> TypeOptions { get; } =
-    [
-        new(SceneType.Main, SceneType.Main.ToDisplayName()),
-        new(SceneType.Side, SceneType.Side.ToDisplayName()),
-        new(SceneType.Bond, SceneType.Bond.ToDisplayName()),
-        new(SceneType.Event, SceneType.Event.ToDisplayName()),
-        new(SceneType.Ambient, SceneType.Ambient.ToDisplayName()),
-        new(SceneType.Passerby, SceneType.Passerby.ToDisplayName()),
-        new(SceneType.Shop, SceneType.Shop.ToDisplayName()),
-        new(SceneType.Tutorial, SceneType.Tutorial.ToDisplayName()),
-        new(SceneType.Cutscene, SceneType.Cutscene.ToDisplayName())
-    ];
+    public SceneType[] TypeOptions { get; } = Enum.GetValues<SceneType>();
+    public Status[] StatusOptions { get; } = Enum.GetValues<Status>();
     
-    public IReadOnlyList<EnumOption<Status>> StatusOptions { get; } =
-    [
-        new(Status.Draft, Status.Draft.ToDisplayName()),
-        new(Status.Review, Status.Review.ToDisplayName()),
-        new(Status.Pending, Status.Pending.ToDisplayName()),
-        new(Status.Done, Status.Done.ToDisplayName())
-    ];
+    public long Uid => SelectedRow?.Uid ?? 0;
     
     [ObservableProperty]
     public partial string Id { get; set; } = string.Empty;
     
     [ObservableProperty]
+    public partial long? ChapterUid { get; set; }
+    
+    [ObservableProperty]
+    public partial long? EntryLine { get; set; }
+    
+    [ObservableProperty]
     public partial string Title { get; set; } = string.Empty;
     
     [ObservableProperty]
-    public partial EnumOption<SceneType>? SceneTypeOption { get; set; }
-    
-    [ObservableProperty]
-    public partial EnumOption<Status>? StatusOption { get; set; }
+    public partial SceneType SceneTypeOption { get; set; } = SceneType.Main;
     
     [ObservableProperty]
     public partial string Description { get; set; } = string.Empty;
@@ -103,81 +85,88 @@ public partial class SceneDetailViewModel : ViewModelBase
     
     [ObservableProperty]
     public partial float PosY { get; set; }
+    
+    [ObservableProperty]
+    public partial Status StatusOption { get; set; } = Status.Draft;
+    
+    // ================================================================================
+    // 命令
+    // ================================================================================
 
     /// <summary>
-    /// 保存当前场景的编辑内容。
+    /// 保存当前选中场景的编辑内容。
     /// </summary>
     /// <remarks>
-    /// 保存成功后更新场景数据库、上下文中的 Id 索引和当前表格行。
+    /// 保存至项目数据库成功后，更新场景数据和选中场景的显示内容。
     /// </remarks>
     [RelayCommand]
     private void Save()
     {
-        if (!HasSelectedRow)
-        {
-            return;
-        }
+        if (!HasSelectedRow) return;
 
-        SceneInfo? scene = _sceneContext[SelectedRow!.Id];
-
-        if (scene is null)
-        {
-            _logService.Error("保存失败：未找到场景信息");
-            return;
-        }
+        SceneInfo scene = _sceneData[SelectedRow!.Id];
 
         try
         {
             string oldId = scene.Id;
 
-            scene.ChapterUid = SelectedChapterOption?.Id is string chapterId &&
-                               chapterId != OptionIds.Unassigned
-                ? _chapterContext[chapterId]?.Uid
-                : null;
-
             scene.Id = Id.Trim();
+            scene.ChapterUid = ChapterUid;
+            scene.EntryLine = EntryLine;
             scene.Title = Title.Trim();
-            scene.Type = SceneTypeOption?.Value ?? SceneType.Main;
-            scene.Status = StatusOption?.Value ?? Status.Draft;
+            scene.Type = SceneTypeOption;
             scene.Description = Description.Trim();
             scene.Note = Note.Trim();
             scene.Color = Color.Trim();
             scene.PosX = PosX;
             scene.PosY = PosY;
+            scene.Status = StatusOption;
 
-            _sceneDataService.UpdateScene(scene);
-            _sceneContext.UpdateKey(scene, oldId);
+            // TODO：这里存在一个问题：若数据库更新报错，但场景数据已经更新了，会导致数据不一致。这里先不解决，等保存功能完善后再处理。
+            _sceneDataService.UpdateScene(scene); // TODO：加入保存功能后，移出
+            
+            _sceneData.UpdateKey(scene, oldId);
             SelectedRow.Update(scene);
-
-            _logService.Info("已保存");
         }
         catch (Exception e)
         {
             _logService.Error($"保存失败：{e.Message}");
         }
     }
+    
+    // ================================================================================
+    // 私有方法
+    // ================================================================================
 
     /// <summary>
     /// 处理场景表格选中行变化。
     /// </summary>
-    /// <param name="sender">事件源。</param>
-    /// <param name="e">属性变化参数。</param>
-    private void OnSceneTablePropertyChanged(
-        object? sender,
-        PropertyChangedEventArgs e)
+    private void OnSceneTablePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(SceneTableViewModel.SelectedRow))
+        if (e.PropertyName is nameof(SceneTableViewModel.SelectedRow))
         {
-            return;
+            OnPropertyChanged(nameof(SelectedRow));
+            OnPropertyChanged(nameof(HasSelectedRow));
+            OnPropertyChanged(nameof(Uid));
+            OnPropertyChanged(nameof(ChapterUid));
+
+            LoadFromSelection();
         }
-
-        OnPropertyChanged(nameof(SelectedRow));
-        OnPropertyChanged(nameof(HasSelectedRow));
-        OnPropertyChanged(nameof(Uid));
-        OnPropertyChanged(nameof(ChapterUid));
-        OnPropertyChanged(nameof(EntryLineText));
-
-        LoadFromSelection();
+    }
+    
+    partial void OnSelectedChapterOptionChanged(StringOption? value)
+    {
+        if (value is null) return;
+        
+        if (value.Id == OptionIds.Unassigned)
+        {
+            ChapterUid = null;
+        }
+        else
+        {
+            ChapterInfo chapter = _chapterData[value.Id];
+            ChapterUid = chapter.Uid;
+        }
     }
 
     /// <summary>
@@ -190,31 +179,38 @@ public partial class SceneDetailViewModel : ViewModelBase
         if (selected is null)
         {
             Id = string.Empty;
+            ChapterUid = null;
+            EntryLine = null;
             Title = string.Empty;
-            SceneTypeOption = null;
-            StatusOption = null;
+            SceneTypeOption = SceneType.Main;
             Description = string.Empty;
             Note = string.Empty;
             Color = string.Empty;
             PosX = 0;
             PosY = 0;
+            StatusOption = Status.Draft;
+            
             ChapterOptions.Clear();
             SelectedChapterOption = null;
+            
             return;
         }
-
-        RefreshChapterOptions(selected.ChapterUid);
+        
         Id = selected.Id;
+        ChapterUid = selected.ChapterUid;
+        EntryLine = selected.EntryLine;
         Title = selected.Title;
-        SceneTypeOption = TypeOptions.FirstOrDefault(
-            option => option.Value == selected.Type);
-        StatusOption = StatusOptions.FirstOrDefault(
-            option => option.Value == selected.Status);
+        SceneTypeOption = selected.Type;
         Description = selected.Description;
         Note = selected.Note;
         Color = selected.Color;
         PosX = selected.PosX;
         PosY = selected.PosY;
+        StatusOption = selected.Status;
+        
+        RefreshChapterOptions(selected.ChapterUid); // TODO: 这里不太对，每次选中行变化都刷新章节选项，可能会导致性能问题。后续可以考虑优化。
+        // 理论上应该章节选项只在章节数据变化时刷新，而不是每次选中行变化时刷新。
+        // 选中行变化时，只更新章节选项为当前章节即可。
     }
 
     private void RefreshChapterOptions(long? chapterUid)
@@ -222,17 +218,15 @@ public partial class SceneDetailViewModel : ViewModelBase
         ChapterOptions.Clear();
         ChapterOptions.Add(new StringOption(OptionIds.Unassigned, "未归档"));
 
-        for (int i = 0; i < _chapterContext.Count; i++)
+        for (int i = 0; i < _chapterData.Count; i++)
         {
-            ChapterInfo chapter = _chapterContext[i];
-            ChapterOptions.Add(new StringOption(chapter.Id, $"{chapter.Id} {chapter.Title}"));
+            ChapterInfo chapter = _chapterData[i];
+            ChapterOptions.Add(new StringOption(chapter.Id, 
+                $"{BusinessIdFormatter.GetChapterName(chapter.Id)} {chapter.Title}"));
         }
 
-        string selectedId = chapterUid is long uid
-            ? _chapterContext.Items.FirstOrDefault(chapter => chapter.Uid == uid)?.Id
-              ?? OptionIds.Unassigned
-            : OptionIds.Unassigned;
-
+        string selectedId = chapterUid is null ? OptionIds.Unassigned : _chapterData[chapterUid.Value].Id;
+        
         SelectedChapterOption = ChapterOptions.FirstOrDefault(
             option => option.Id == selectedId) ?? ChapterOptions[0];
     }

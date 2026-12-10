@@ -78,14 +78,14 @@
                                            VerticalAlignment="Top"
                                            Foreground="#777777" />
 
-                                <TextBlock Grid.Column="2"
-                                           Text="{Binding Message}"
-                                           FontFamily="Consolas"
-                                           FontSize="12"
-                                           LineHeight="16"
-                                           VerticalAlignment="Top"
-                                           Foreground="#444444"
-                                           TextWrapping="Wrap" />
+                                <SelectableTextBlock Grid.Column="2"
+                                                     Text="{Binding Message}"
+                                                     FontFamily="Consolas"
+                                                     FontSize="12"
+                                                     LineHeight="16"
+                                                     VerticalAlignment="Top"
+                                                     Foreground="#444444"
+                                                     TextWrapping="Wrap" />
 
                             </Grid>
                         </DataTemplate>

@@ -68,7 +68,7 @@ public partial class ChapterTableRow : ObservableObject
 }
 
 /// <summary>
-/// 表示章节表格的 ViewModel，负责管理表格行的显示和操作。
+/// 表示 <c>chapters</c> 表格的 ViewModel，负责管理表格行的显示和操作。
 /// </summary>
 public partial class ChapterTableViewModel : ViewModelBase
 {
@@ -154,7 +154,7 @@ public partial class ChapterTableViewModel : ViewModelBase
     /// </summary>
     /// <remarks>
     /// 删除顺序为数据库、上下文、表格行。
-    /// 删除后优先选中原位置的行；如果删除的是最后一行，则选中前一行。
+    /// 删除后优先选中原位置的行，如果删除的是最后一行，则选中前一行。
     /// </remarks>
     [RelayCommand]
     private void DeleteChapter()
@@ -162,8 +162,7 @@ public partial class ChapterTableViewModel : ViewModelBase
         ChapterTableRow? selected = SelectedRow;
         if (selected is null) return;
         
-        ChapterInfo? chapter = _chapterData[selected.Id];
-        if (chapter is null) return;
+        ChapterInfo chapter = _chapterData[selected.Id];
 
         try
         {
@@ -210,7 +209,7 @@ public partial class ChapterTableViewModel : ViewModelBase
     }
     
     /// <summary>
-    /// 创建下一个章节业务 ID。
+    /// 生成下一个章节业务 ID。
     /// </summary>
     /// <returns>形如 <c>ch01</c> 的下一个章节业务 ID。</returns>
     private string NextChapterId()

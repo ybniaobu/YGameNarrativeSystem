@@ -37,7 +37,7 @@
 
                     <TextBlock Grid.Row="1"
                                Grid.Column="0"
-                               Text="ID"
+                               Text="业务 ID"
                                Foreground="#777777" />
                     <TextBox Grid.Row="1"
                              Grid.Column="1"
@@ -46,7 +46,7 @@
 
                     <TextBlock Grid.Row="2"
                                Grid.Column="0"
-                               Text="Name"
+                               Text="姓名"
                                Foreground="#777777" />
                     <TextBox Grid.Row="2"
                              Grid.Column="1"
@@ -55,12 +55,13 @@
 
                     <TextBlock Grid.Row="3"
                                Grid.Column="0"
-                               Text="Color"
+                               Text="颜色"
                                Foreground="#777777" />
-                    <TextBox Grid.Row="3"
-                             Grid.Column="1"
-                             Text="{Binding Color, Mode=TwoWay}"
-                             HorizontalAlignment="Stretch" />
+                    <ColorPicker Grid.Row="3"
+                                 Grid.Column="1"
+                                 Color="{Binding Color,
+                                 Converter={StaticResource OctalColorCodeConverter},
+                                 Mode=TwoWay}" />
 
                 </Grid>
 
@@ -76,14 +77,14 @@
                     
                     <TextBlock Grid.Row="0"
                                Grid.Column="0"
-                               Text="Type"
+                               Text="类型"
                                Foreground="#777777" />
                     <ComboBox Grid.Row="0"
                               Grid.Column="1"
                               ItemsSource="{Binding TypeOptions}"
                               SelectedItem="{Binding CharacterType, Mode=TwoWay}" >
                         <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="models:Status">
+                            <DataTemplate x:DataType="models:CharacterType">
                                 <TextBlock Text="{Binding Converter={StaticResource EnumDisplayConverter}}" />
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
@@ -91,7 +92,7 @@
 
                     <TextBlock Grid.Row="1"
                                Grid.Column="0"
-                               Text="Description"
+                               Text="描述"
                                Foreground="#777777" />
                     <TextBox Grid.Row="1"
                              Grid.Column="1"
@@ -103,7 +104,7 @@
 
                     <TextBlock Grid.Row="2"
                                Grid.Column="0"
-                               Text="Note"
+                               Text="备注"
                                Foreground="#777777" />
                     <TextBox Grid.Row="2"
                              Grid.Column="1"

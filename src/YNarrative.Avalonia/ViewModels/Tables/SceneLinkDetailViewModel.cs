@@ -178,7 +178,7 @@ public partial class SceneLinkDetailViewModel : ViewModelBase
             sceneLink.Style = StyleOption?.Value ?? LinkStyle.Solid;
 
             _sceneLinkDataService.UpdateSceneLink(sceneLink);
-            selectedRow.Update(sceneLink, _sceneContext);
+            selectedRow.Update(sceneLink);
 
             _logService.Info("已保存");
         }
@@ -243,9 +243,9 @@ public partial class SceneLinkDetailViewModel : ViewModelBase
         }
 
         SelectedFromScene = FromSceneOptions.FirstOrDefault(
-            option => option.Id == selected.FromSceneId);
+            option => option.Id == _sceneContext[selected.FromScene].Id);
         SelectedToScene = ToSceneOptions.FirstOrDefault(
-            option => option.Id == selected.ToSceneId);
+            option => option.Id == _sceneContext[selected.ToScene].Id);
         Label = selected.Label;
         Description = selected.Description;
         Color = selected.Color;

@@ -7,10 +7,12 @@
     
     <Application.Resources>
         <converters:EnumDisplayConverter x:Key="EnumDisplayConverter" />
+        <converters:OctalColorCodeConverter x:Key="OctalColorCodeConverter" />
     </Application.Resources>
 
     <Application.Styles>
         <Fluent2Theme />
+        <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Simple/Simple.xaml" />
         
         <Style Selector="Window">
             <Setter Property="FontSize" Value="13" />

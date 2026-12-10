@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
+using Microsoft.Data.Sqlite;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using YNarrative.Avalonia.Models;
@@ -48,10 +49,14 @@ public partial class SceneTableRow : ObservableObject
     public partial string Color { get; set; } = string.Empty;
     
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PositionText))]
     public partial float PosX { get; set; }
     
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PositionText))]
     public partial float PosY { get; set; }
+    
+    public string PositionText => $"({PosX:F2}, {PosY:F2})";
     
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusText))]
@@ -90,118 +95,72 @@ public partial class SceneTableRow : ObservableObject
 }
 
 /// <summary>
-/// 管理 <c>scenes</c> 表格的章节筛选、显示行、选中状态和场景增删操作。
+/// 表示 <c>scenes</c> 表格的 ViewModel，负责管理表格行的显示和操作。
 /// </summary>
 public partial class SceneTableViewModel : ViewModelBase
 {
+    private readonly KeyedTableData<ChapterInfo> _chapterData;
+    private readonly KeyedTableData<SceneInfo> _sceneData;
+    
     private readonly ProjectSessionService _projectSessionService;
-    private readonly KeyedTableData<ChapterInfo> _chapterContext;
-    private readonly KeyedTableData<SceneInfo> _sceneContext;
     private readonly SceneDataService _sceneDataService;
-
-    /// <summary>
-    /// 初始化场景表格视图模型。
-    /// </summary>
-    /// <param name="projectSessionService">当前项目会话。</param>
-    /// <param name="sceneDataService">场景持久化服务。</param>
+    private readonly LogService _logService;
+    
     public SceneTableViewModel(
         ProjectSessionService projectSessionService,
-        SceneDataService sceneDataService)
+        SceneDataService sceneDataService,
+        LogService logService)
     {
+        _chapterData = projectSessionService.ChapterData;
+        _sceneData = projectSessionService.SceneData;
+        
         _projectSessionService = projectSessionService;
-        _chapterContext = projectSessionService.ChapterData;
-        _sceneContext = projectSessionService.SceneData;
         _sceneDataService = sceneDataService;
+        _logService = logService;
 
         _projectSessionService.ProjectOpened += OnProjectOpened;
         _projectSessionService.ProjectClosed += OnProjectClosed;
     }
-
-    /// <summary>
-    /// 获取当前表格显示的场景行集合。
-    /// </summary>
+    
+    // ================================================================================
+    // 观察字段
+    // ================================================================================
+    
     public ObservableCollection<SceneTableRow> Rows { get; } = new();
-
-    /// <summary>
-    /// 获取章节筛选选项。
-    /// </summary>
-    public ObservableCollection<StringOption> ChapterOptions { get; } = new();
-
-    /// <summary>
-    /// 获取或设置当前章节筛选。
-    /// </summary>
-    /// <remarks>
-    /// <see cref="StringOption.Id"/> 为 <see langword="null"/> 时显示全部章节。
-    /// </remarks>
-    [ObservableProperty]
-    public partial StringOption? SelectedChapterOption { get; set; }
-
-    /// <summary>
-    /// 获取或设置当前选中的场景行。
-    /// </summary>
+    
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelectedRow))]
     public partial SceneTableRow? SelectedRow { get; set; }
-
-    /// <summary>
-    /// 获取或设置当前选中行在 <see cref="Rows"/> 中的索引。
-    /// </summary>
+    
     [ObservableProperty]
     public partial int SelectedRowIndex { get; set; } = -1;
-
-    /// <summary>
-    /// 获取是否选中了场景行。
-    /// </summary>
+    
     public bool HasSelectedRow => SelectedRow is not null;
+    
+    public ObservableCollection<StringOption> ChapterOptions { get; } = new();
+    
+    [ObservableProperty]
+    public partial StringOption? SelectedChapterOption { get; set; }
+    
+    // ================================================================================
+    // 命令
+    // ================================================================================
 
     /// <summary>
-    /// 重新生成章节筛选选项并保留当前筛选章节。
-    /// </summary>
-    public void RefreshChapterOptions()
-    {
-        string? selectedChapterId = SelectedChapterOption?.Id;
-
-        ChapterOptions.Clear();
-        ChapterOptions.Add(new StringOption(null, "全部章节"));
-        ChapterOptions.Add(new StringOption(OptionIds.Unassigned, "未归档"));
-
-        for (int i = 0; i < _chapterContext.Count; i++)
-        {
-            ChapterInfo chapter = _chapterContext[i];
-            ChapterOptions.Add(new StringOption(
-                chapter.Id,
-                $"{chapter.Id} {chapter.Title}"));
-        }
-
-        SelectedChapterOption = ChapterOptions.FirstOrDefault(
-            option => option.Id == selectedChapterId)
-            ?? ChapterOptions[0];
-
-        ApplyFilter();
-    }
-
-    /// <summary>
-    /// 新增一个场景。
+    /// 添加新场景。
     /// </summary>
     /// <remarks>
-    /// 未选择具体章节时创建未归档场景。
-    /// 有章节时自动生成 <c>{章节ID}_sXXXX</c>，未归档时生成 <c>sXXXX</c>。
+    /// 选中章节时自动生成 <c>ch*_s*</c> 格式的业务 ID，全部或未归档时生成 <c>ch00_s*</c>。
+    /// 写入数据库后同步写入 <see cref="ProjectSessionService.SceneData"/> 和 <see cref="Rows"/>，并选中新行。
     /// </remarks>
     [RelayCommand]
     private void AddScene()
     {
-        string? chapterId = SelectedChapterOption?.Id;
-        bool unassigned = string.IsNullOrWhiteSpace(chapterId) ||
-                          chapterId == OptionIds.Unassigned;
-
-        ChapterInfo? chapter = unassigned
-            ? null
-            : _chapterContext[chapterId!];
-
-        if (!unassigned && chapter is null)
-        {
-            return;
-        }
+        if (SelectedChapterOption is null) return;
+        
+        string chapterId = SelectedChapterOption.Id;
+        bool unassigned = chapterId == OptionIds.Unassigned || chapterId == OptionIds.All;
+        ChapterInfo? chapter = unassigned ? null : _chapterData[chapterId];
 
         SceneInfo scene = new()
         {
@@ -218,11 +177,18 @@ public partial class SceneTableViewModel : ViewModelBase
             PosY = 0,
             Status = Status.Draft
         };
+        
+        try
+        {
+            _sceneDataService.AddScene(scene); // TODO：加入保存功能后，移出
+        }
+        catch (SqliteException e)
+        {
+            _logService.Error($"添加场景失败: {e.Message}");
+            return;
+        }
 
-        _sceneDataService.AddScene(scene); // TODO：加入保存功能后，移出
-
-        _sceneContext.Add(scene);
-
+        _sceneData.Add(scene);
         SceneTableRow row = new(scene);
         Rows.Add(row);
         SelectedRowIndex = Rows.Count - 1;
@@ -233,35 +199,37 @@ public partial class SceneTableViewModel : ViewModelBase
     /// </summary>
     /// <remarks>
     /// 删除顺序为数据库、上下文、表格行。
-    /// 删除后优先选中原位置的行；如果删除的是最后一行，则选中前一行。
+    /// 删除后优先选中原位置的行，如果删除的是最后一行，则选中前一行。
     /// </remarks>
     [RelayCommand]
     private void DeleteScene()
     {
         SceneTableRow? selected = SelectedRow;
+        if (selected is null) return;
 
-        if (selected is null)
+        SceneInfo scene = _sceneData[selected.Id];
+        
+        try
         {
+            _sceneDataService.DeleteScene(scene); // TODO：加入保存功能后，移出
+        }
+        catch (SqliteException e)
+        {
+            _logService.Error($"删除场景失败: {e.Message}");
             return;
         }
-
-        SceneInfo? scene = _sceneContext[selected.Id];
-
-        if (scene is null)
-        {
-            return;
-        }
-
-        int index = Rows.IndexOf(selected);
-
-        _sceneDataService.DeleteScene(scene);
-        _sceneContext.Remove(scene);
-        Rows.RemoveAt(index);
-
-        SelectedRowIndex = Rows.Count == 0
-            ? -1
-            : Math.Min(index, Rows.Count - 1);
+        
+        _sceneData.Remove(scene);
+        int index = SelectedRowIndex;
+        Rows.RemoveAt(SelectedRowIndex); // 删除后会自动将 SelectedRowIndex 设置为 -1
+        
+        // 如果删除的是最后一行，则选中前一行，否则选中当前行
+        SelectedRowIndex = Rows.Count == 0 ? -1 : Math.Min(index, Rows.Count - 1);
     }
+    
+    // ================================================================================
+    // 私有方法
+    // ================================================================================
 
     /// <summary>
     /// 项目打开后初始化章节筛选和场景表格。
@@ -276,32 +244,67 @@ public partial class SceneTableViewModel : ViewModelBase
     /// </summary>
     private void OnProjectClosed()
     {
-        SelectedRow = null;
         SelectedRowIndex = -1;
         Rows.Clear();
-        ChapterOptions.Clear();
+        
         SelectedChapterOption = null;
+        ChapterOptions.Clear();
+    }
+    
+    /// <summary>
+    /// 当前章节筛选变化时刷新表格。
+    /// </summary>
+    /// <param name="value">新的章节筛选。</param>
+    partial void OnSelectedChapterOptionChanged(StringOption? value)
+    {
+        ApplyFilter();
+    }
+    
+    /// <summary>
+    /// 重新生成章节筛选选项并保留当前筛选章节。
+    /// </summary>
+    public void RefreshChapterOptions()
+    {
+        string? selectedChapterId = SelectedChapterOption?.Id;
+
+        ChapterOptions.Clear();
+        ChapterOptions.Add(new StringOption(OptionIds.All, "全部场景"));
+        ChapterOptions.Add(new StringOption(OptionIds.Unassigned, "未归档场景"));
+
+        for (int i = 0; i < _chapterData.Count; i++)
+        {
+            ChapterInfo chapter = _chapterData[i];
+            ChapterOptions.Add(new StringOption(chapter.Id, 
+                $"{BusinessIdFormatter.GetChapterName(chapter.Id)} {chapter.Title}"));
+        }
+
+        SelectedChapterOption = ChapterOptions.FirstOrDefault(option => option.Id == selectedChapterId)
+                                ?? ChapterOptions[0];
+
+        ApplyFilter();
     }
 
     /// <summary>
-    /// 按当前章节筛选重建场景表格行。
+    /// 按当前章节筛选选项重建场景表格行。
     /// </summary>
+    /// <remarks>
+    /// TODO: 每次筛选变化时都是清除所有行后重新添加，未来可能需要优化。
+    /// </remarks>
     private void ApplyFilter()
     {
-        string? chapterId = SelectedChapterOption?.Id;
+        if (SelectedChapterOption is null) return;
+        
+        string chapterId = SelectedChapterOption.Id;
         bool unassigned = chapterId == OptionIds.Unassigned;
-
-        ChapterInfo? chapter = string.IsNullOrWhiteSpace(chapterId) || unassigned
-            ? null
-            : _chapterContext[chapterId];
-
+        bool all = chapterId == OptionIds.All;
+        ChapterInfo? chapter = unassigned || all ? null : _chapterData[chapterId];
+        
         SelectedRow = null;
-        SelectedRowIndex = -1;
         Rows.Clear();
 
-        for (int i = 0; i < _sceneContext.Count; i++)
+        for (int i = 0; i < _sceneData.Count; i++)
         {
-            SceneInfo scene = _sceneContext[i];
+            SceneInfo scene = _sceneData[i];
 
             if (unassigned && scene.ChapterUid is not null)
             {
@@ -318,41 +321,30 @@ public partial class SceneTableViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// 生成指定章节的下一个场景业务 ID。
+    /// 生成下一个场景业务 ID。
     /// </summary>
     /// <param name="chapterId">所属章节 ID。</param>
     /// <returns>形如 <c>ch01_s0001</c> 的场景业务 ID。</returns>
     private string NextSceneId(string? chapterId)
     {
-        string prefix = string.IsNullOrWhiteSpace(chapterId)
-            ? "ch00_s"
-            : $"{chapterId}_s";
-        int maxNumber = string.IsNullOrWhiteSpace(chapterId) ? -1 : 0;
+        bool unassigned = string.IsNullOrWhiteSpace(chapterId);
+        string prefix = unassigned ? "ch00_s" : $"{chapterId}_s";
+        int maxNumber = 0;
 
-        for (int i = 0; i < _sceneContext.Count; i++)
+        for (int i = 0; i < _sceneData.Count; i++)
         {
-            SceneInfo scene = _sceneContext[i];
-
+            SceneInfo scene = _sceneData[i];
             if (!scene.Id.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
 
-            if (int.TryParse(scene.Id.AsSpan(prefix.Length), out int number))
+            if (int.TryParse(scene.Id.AsSpan(6), out int number))
             {
                 maxNumber = Math.Max(maxNumber, number);
             }
         }
 
-        return $"{prefix}{maxNumber + 1:0000}";
-    }
-
-    /// <summary>
-    /// 当前章节筛选变化时刷新表格。
-    /// </summary>
-    /// <param name="value">新的章节筛选。</param>
-    partial void OnSelectedChapterOptionChanged(StringOption? value)
-    {
-        ApplyFilter();
+        return $"{prefix}{maxNumber + 1:0000}"; // 四位
     }
 }

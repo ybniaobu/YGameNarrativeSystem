@@ -68,7 +68,7 @@ public partial class CharacterTableRow : ObservableObject
 }
 
 /// <summary>
-/// 表示角色表格的 ViewModel，负责管理表格行的显示和操作。
+/// 表示 <c>characters</c> 表格的 ViewModel，负责管理表格行的显示和操作。
 /// </summary>
 public partial class CharacterTableViewModel : ViewModelBase
 {
@@ -162,8 +162,7 @@ public partial class CharacterTableViewModel : ViewModelBase
         CharacterTableRow? selected = SelectedRow;
         if (selected is null) return;
         
-        CharacterInfo? character = _characterData[selected.Id];
-        if (character is null) return;
+        CharacterInfo character = _characterData[selected.Id];
 
         try
         {

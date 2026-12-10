@@ -1,17 +1,14 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.ComponentModel;
-using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using YNarrative.Avalonia.Data;
 using YNarrative.Avalonia.Models;
 using YNarrative.Avalonia.Services;
 
 namespace YNarrative.Avalonia.ViewModels.Tables;
 
 /// <summary>
-/// 表示章节详情的 ViewModel，编辑章节信息时使用。
+/// 表示当前选中章节详情的 ViewModel，编辑章节信息时使用。
 /// </summary>
 public partial class ChapterDetailViewModel : ViewModelBase
 {
@@ -47,8 +44,6 @@ public partial class ChapterDetailViewModel : ViewModelBase
     public Status[] StatusOptions { get; } = Enum.GetValues<Status>();
     
     public long Uid => SelectedRow?.Uid ?? 0;
-
-    public string UpdatedAt => SelectedRow?.UpdatedAt ?? string.Empty;
     
     [ObservableProperty]
     public partial string Id { get; set; } = string.Empty;
@@ -65,6 +60,8 @@ public partial class ChapterDetailViewModel : ViewModelBase
     [ObservableProperty]
     public partial Status ChapterStatus { get; set; } = Status.Draft;
     
+    public string UpdatedAt => SelectedRow?.UpdatedAt ?? string.Empty;
+    
     // ================================================================================
     // 命令
     // ================================================================================
@@ -73,19 +70,14 @@ public partial class ChapterDetailViewModel : ViewModelBase
     /// 保存选中章节的编辑内容。
     /// </summary>
     /// <remarks>
-    /// 保存至项目数据库成功后，更新章节上下文和选中章节的显示内容。
+    /// 保存至项目数据库成功后，更新章节数据和选中章节的显示内容。
     /// </remarks>
     [RelayCommand]
     private void Save()
     {
         if (!HasSelectedRow) return;
         
-        ChapterInfo? chapter = _chapterData[SelectedRow!.Id];
-        if (chapter is null)
-        {
-            _logService.Error("保存失败：未找到章节信息");
-            return;
-        }
+        ChapterInfo chapter = _chapterData[SelectedRow!.Id];
 
         try
         {

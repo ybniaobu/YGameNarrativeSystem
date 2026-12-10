@@ -37,7 +37,7 @@
 
                     <TextBlock Grid.Row="1"
                                Grid.Column="0"
-                               Text="ID"
+                               Text="业务 ID"
                                Foreground="#777777" />
                     <TextBox Grid.Row="1"
                              Grid.Column="1"
@@ -46,7 +46,7 @@
 
                     <TextBlock Grid.Row="2"
                                Grid.Column="0"
-                               Text="Title"
+                               Text="标题"
                                Foreground="#777777" />
                     <TextBox Grid.Row="2"
                              Grid.Column="1"
@@ -67,7 +67,7 @@
 
                     <TextBlock Grid.Row="0"
                                Grid.Column="0"
-                               Text="Description"
+                               Text="描述"
                                Foreground="#777777" />
                     <TextBox Grid.Row="0"
                              Grid.Column="1"
@@ -79,7 +79,7 @@
 
                     <TextBlock Grid.Row="1"
                                Grid.Column="0"
-                               Text="Note"
+                               Text="备注"
                                Foreground="#777777" />
                     <TextBox Grid.Row="1"
                              Grid.Column="1"
@@ -91,7 +91,7 @@
 
                     <TextBlock Grid.Row="2"
                                Grid.Column="0"
-                               Text="Status"
+                               Text="状态"
                                Foreground="#777777" />
                     <ComboBox Grid.Row="2"
                               Grid.Column="1"
@@ -106,7 +106,7 @@
 
                     <TextBlock Grid.Row="3"
                                Grid.Column="0"
-                               Text="Updated At"
+                               Text="更新于"
                                Foreground="#777777" />
                     <TextBlock Grid.Row="3"
                                Grid.Column="1"

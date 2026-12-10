@@ -55,31 +55,31 @@
 
                 <TableView.Columns>
 
-                    <TableViewColumn Header="uid"
-                                     Width="90"
+                    <TableViewColumn Header="UID"
+                                     Width="160"
                                      Binding="{Binding Uid}" />
 
-                    <TableViewColumn Header="id"
-                                     Width="90"
+                    <TableViewColumn Header="业务 ID"
+                                     Width="100"
                                      Binding="{Binding Id}" />
 
-                    <TableViewColumn Header="title"
-                                     Width="200"
+                    <TableViewColumn Header="标题"
+                                     Width="100"
                                      Binding="{Binding Title}" />
                     
-                    <TableViewColumn Header="description"
+                    <TableViewColumn Header="描述"
                                      Width="240"
                                      Binding="{Binding Description}" />
 
-                    <TableViewColumn Header="note"
+                    <TableViewColumn Header="备注"
                                      Width="200"
                                      Binding="{Binding Note}" />
 
-                    <TableViewColumn Header="status"
-                                     Width="90"
+                    <TableViewColumn Header="状态"
+                                     Width="80"
                                      Binding="{Binding StatusText}" />
 
-                    <TableViewColumn Header="updated_at"
+                    <TableViewColumn Header="更新于"
                                      Width="160"
                                      Binding="{Binding UpdatedAt}" />
 

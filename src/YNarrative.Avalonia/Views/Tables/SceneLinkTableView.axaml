@@ -74,11 +74,11 @@
 
                     <TableViewColumn Header="from_scene"
                                      Width="160"
-                                     Binding="{Binding FromSceneId}" />
+                                     Binding="{Binding FromScene}" />
 
                     <TableViewColumn Header="to_scene"
                                      Width="160"
-                                     Binding="{Binding ToSceneId}" />
+                                     Binding="{Binding ToScene}" />
 
                     <TableViewColumn Header="label"
                                      Width="160"

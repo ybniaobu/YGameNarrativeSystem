@@ -3,13 +3,11 @@
              xmlns:tables="using:YNarrative.Avalonia.ViewModels.Tables"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d"
-             d:DesignWidth="1100"
-             d:DesignHeight="450"
+             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="450"
              x:Class="YNarrative.Avalonia.Views.Tables.SceneTableView"
              x:DataType="tables:SceneTableViewModel">
 
-    <Grid RowDefinitions="Auto,Auto,*"
+    <Grid RowDefinitions="Auto,*"
           Background="White">
 
         <Grid Grid.Row="0"
@@ -45,60 +43,66 @@
             </StackPanel>
 
         </Grid>
-
-        <Border Grid.Row="1"
-                Height="1"
-                Background="#E5E5E5"
-                Margin="0,0,0,8" />
-
-        <ScrollViewer Grid.Row="2"
+        
+        <ScrollViewer Grid.Row="1"
                       HorizontalScrollBarVisibility="Auto"
                       VerticalScrollBarVisibility="Disabled">
 
             <TableView ItemsSource="{Binding Rows}"
                        SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
                        SelectedIndex="{Binding SelectedRowIndex, Mode=TwoWay}"
-                       MinWidth="1180"
                        HorizontalAlignment="Left"
                        CornerRadius="0"
-                       BorderThickness="0"
+                       BorderThickness="0,1,0,0"
                        CanUserResizeColumns="True"
                        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                        ScrollViewer.VerticalScrollBarVisibility="Auto">
 
                 <TableView.Columns>
 
-                    <TableViewColumn Header="uid"
-                                     Width="90"
+                    <TableViewColumn Header="UID"
+                                     Width="160"
                                      Binding="{Binding Uid}" />
 
-                    <TableViewColumn Header="id"
-                                     Width="160"
+                    <TableViewColumn Header="业务 ID"
+                                     Width="100"
                                      Binding="{Binding Id}" />
-
-                    <TableViewColumn Header="title"
-                                     Width="200"
+                    
+                    <TableViewColumn Header="所属章节 UID"
+                                     Width="160"
+                                     Binding="{Binding ChapterUid}"/>
+                    
+                    <TableViewColumn Header="入口台词 UID"
+                                     Width="160"
+                                     Binding="{Binding EntryLine}"/>
+                    
+                    <TableViewColumn Header="标题"
+                                     Width="100"
                                      Binding="{Binding Title}" />
 
-                    <TableViewColumn Header="type"
-                                     Width="100"
+                    <TableViewColumn Header="类型"
+                                     Width="80"
                                      Binding="{Binding TypeText}" />
 
-                    <TableViewColumn Header="status"
-                                     Width="90"
-                                     Binding="{Binding StatusText}" />
-
-                    <TableViewColumn Header="description"
+                    <TableViewColumn Header="描述"
                                      Width="240"
                                      Binding="{Binding Description}" />
 
-                    <TableViewColumn Header="note"
+                    <TableViewColumn Header="备注"
                                      Width="200"
                                      Binding="{Binding Note}" />
 
-                    <TableViewColumn Header="color"
-                                     Width="100"
+                    <TableViewColumn Header="颜色"
+                                     Width="80"
                                      Binding="{Binding Color}" />
+                    
+                    <TableViewColumn Header="坐标"
+                                     Width="120"
+                                     Binding="{Binding PositionText}" />
+                    
+                    <TableViewColumn Header="状态"
+                                     Width="80"
+                                     Binding="{Binding StatusText}" />
 
                 </TableView.Columns>
 

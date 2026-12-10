@@ -11,7 +11,7 @@ using YNarrative.Avalonia.Services;
 namespace YNarrative.Avalonia.ViewModels.Tables;
 
 /// <summary>
-/// 表示角色详情的 ViewModel，编辑角色信息时使用。
+/// 表示当前选中角色详情的 ViewModel，编辑角色信息时使用。
 /// </summary>
 public partial class CharacterDetailViewModel : ViewModelBase
 {
@@ -81,12 +81,7 @@ public partial class CharacterDetailViewModel : ViewModelBase
     {
         if (!HasSelectedRow) return;
 
-        CharacterInfo? character = _characterData[SelectedRow!.Id];
-        if (character is null)
-        {
-            _logService.Error("保存失败：未找到角色信息");
-            return;
-        }
+        CharacterInfo character = _characterData[SelectedRow!.Id];
 
         try
         {

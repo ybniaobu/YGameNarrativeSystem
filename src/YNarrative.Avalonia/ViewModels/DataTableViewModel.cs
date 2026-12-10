@@ -36,11 +36,11 @@ public partial class DataTableViewModel : ViewModelBase
         CharacterDetail = new CharacterDetailViewModel(CharacterTable, projectSessionService, characterDataService, logService);
 
         SceneDataService sceneDataService = new(projectStorage);
-        SceneTable = new SceneTableViewModel(projectSessionService, sceneDataService);
+        SceneTable = new SceneTableViewModel(projectSessionService, sceneDataService, logService);
         SceneDetail = new SceneDetailViewModel(SceneTable, projectSessionService, sceneDataService, logService);
 
         SceneLinkDataService sceneLinkDataService = new(projectStorage);
-        SceneLinkTable = new SceneLinkTableViewModel(projectSessionService, sceneLinkDataService);
+        SceneLinkTable = new SceneLinkTableViewModel(projectSessionService, sceneLinkDataService, logService);
         SceneLinkDetail = new SceneLinkDetailViewModel(SceneLinkTable, projectSessionService, sceneLinkDataService, logService);
 
         LineDataService lineDataService = new(projectStorage);

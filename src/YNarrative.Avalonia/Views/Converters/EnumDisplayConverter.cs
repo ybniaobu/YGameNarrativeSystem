@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Globalization;
 using Avalonia.Data.Converters;
-using YNarrative.Avalonia.Data;
 using YNarrative.Avalonia.Models;
 
 namespace YNarrative.Avalonia.Views.Converters;

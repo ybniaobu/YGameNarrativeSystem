@@ -8,8 +8,8 @@ public sealed class KeyedTableData<T> : TableData<T> where T : class, IKeyedEnti
     private readonly Dictionary<long, T> _byUid;
     
     public new T this[int index] => base[index];
-    public T? this[string id] => FindById(id);
-    public T? this[long uid] => FindByUid(uid);
+    public T this[string id] => _byId[id];
+    public T this[long uid] => _byUid[uid];
     
     public KeyedTableData() : base()
     {
@@ -21,16 +21,6 @@ public sealed class KeyedTableData<T> : TableData<T> where T : class, IKeyedEnti
     {
         _byId = new Dictionary<string, T>(capacity);
         _byUid = new Dictionary<long, T>(capacity);
-    }
-    
-    private T? FindById(string id)
-    {
-        return _byId.GetValueOrDefault(id);
-    }
-
-    private T? FindByUid(long uid)
-    {
-        return _byUid.GetValueOrDefault(uid);
     }
     
     /// <summary>
