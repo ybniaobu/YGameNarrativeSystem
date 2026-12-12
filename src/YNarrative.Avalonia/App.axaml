@@ -12,10 +12,10 @@
 
     <Application.Styles>
         <Fluent2Theme />
-        <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Simple/Simple.xaml" />
+        <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent2.axaml" />
         
         <Style Selector="Window">
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="FontFamily" Value="Inter" />
         </Style>
         

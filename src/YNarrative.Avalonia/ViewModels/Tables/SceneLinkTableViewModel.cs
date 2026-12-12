@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
+using Microsoft.Data.Sqlite;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using YNarrative.Avalonia.Models;
@@ -24,16 +25,16 @@ public partial class SceneLinkTableRow : ObservableObject
     public partial long? ChapterUid { get; set; }
     
     [ObservableProperty]
-    public partial long FromScene { get; set; }
+    public partial long? FromScene { get; set; }
     
     [ObservableProperty]
-    public partial long ToScene { get; set; }
+    public partial long? ToScene { get; set; }
     
     [ObservableProperty]
     public partial string Label { get; set; } = string.Empty;
     
     [ObservableProperty]
-    public partial string Description { get; set; } = string.Empty;
+    public partial string Note { get; set; } = string.Empty;
     
     [ObservableProperty]
     public partial string Color { get; set; } = string.Empty;
@@ -64,7 +65,7 @@ public partial class SceneLinkTableRow : ObservableObject
         FromScene = sceneLink.FromScene;
         ToScene = sceneLink.ToScene;
         Label = sceneLink.Label;
-        Description = sceneLink.Description;
+        Note = sceneLink.Note;
         Color = sceneLink.Color;
         Style = sceneLink.Style;
     }
@@ -76,8 +77,7 @@ public partial class SceneLinkTableRow : ObservableObject
 public partial class SceneLinkTableViewModel : ViewModelBase
 {
     private readonly KeyedTableData<ChapterInfo> _chapterData;
-    private readonly KeyedTableData<SceneInfo> _sceneData;
-    private readonly TableData<SceneLinkInfo> _sceneLinkData;
+    private readonly UidTableData<SceneLinkInfo> _sceneLinkData;
     
     private readonly ProjectSessionService _projectSessionService;
     private readonly SceneLinkDataService _sceneLinkDataService;
@@ -89,7 +89,6 @@ public partial class SceneLinkTableViewModel : ViewModelBase
         LogService logService)
     {
         _chapterData = projectSessionService.ChapterData;
-        _sceneData = projectSessionService.SceneData;
         _sceneLinkData = projectSessionService.SceneLinkData;
         
         _projectSessionService = projectSessionService;
@@ -123,85 +122,45 @@ public partial class SceneLinkTableViewModel : ViewModelBase
     // ================================================================================
     // 命令
     // ================================================================================
-
+    
     /// <summary>
-    /// 重新生成章节筛选选项并保留当前筛选章节。
-    /// </summary>
-    public void RefreshChapterOptions()
-    {
-        string? selectedChapterId = SelectedChapterOption?.Id;
-
-        ChapterOptions.Clear();
-        ChapterOptions.Add(new StringOption(null, "全部章节"));
-        ChapterOptions.Add(new StringOption(OptionIds.Unassigned, "未归档"));
-
-        for (int i = 0; i < _chapterData.Count; i++)
-        {
-            ChapterInfo chapter = _chapterData[i];
-            ChapterOptions.Add(new StringOption(
-                chapter.Id,
-                $"{chapter.Id} {chapter.Title}"));
-        }
-
-        SelectedChapterOption = ChapterOptions.FirstOrDefault(
-            option => option.Id == selectedChapterId)
-            ?? ChapterOptions[0];
-
-        ApplyFilter();
-    }
-
-    /// <summary>
-    /// 新增一条场景连线。
+    /// 添加新场景连线。
     /// </summary>
     /// <remarks>
-    /// 选择具体章节时连接该章节的前两个场景；
-    /// 未选择具体章节时连接全部场景中的前两个。
+    /// 写入数据库后同步写入 <see cref="ProjectSessionService.SceneLinkData"/> 和 <see cref="Rows"/>，并选中新行。
     /// </remarks>
     [RelayCommand]
     private void AddSceneLink()
     {
-        string? chapterId = SelectedChapterOption?.Id;
-        bool unassigned = chapterId == OptionIds.Unassigned;
-
-        ChapterInfo? chapter = string.IsNullOrWhiteSpace(chapterId) || unassigned
-            ? null
-            : _chapterData[chapterId];
-
-        if (!unassigned && !string.IsNullOrWhiteSpace(chapterId) && chapter is null)
-        {
-            return;
-        }
-
-        SceneInfo[] scenes = _sceneData.Items
-            .Where(scene =>
-                unassigned
-                    ? scene.ChapterUid is null
-                    : chapter is null || scene.ChapterUid == chapter.Uid)
-            .OrderBy(scene => scene.Id)
-            .Take(2)
-            .ToArray();
-
-        if (scenes.Length < 2)
-        {
-            return;
-        }
+        if (SelectedChapterOption is null) return;
+        
+        string chapterId = SelectedChapterOption.Id;
+        bool unassigned = chapterId == OptionIds.Unassigned || chapterId == OptionIds.All;
+        ChapterInfo? chapter = unassigned ? null : _chapterData[chapterId];
 
         SceneLinkInfo sceneLink = new()
         {
             Uid = UidGenerator.CreateUid(),
             ChapterUid = chapter?.Uid,
-            FromScene = scenes[0].Uid,
-            ToScene = scenes[1].Uid,
+            FromScene = null,
+            ToScene = null,
             Label = string.Empty,
-            Description = string.Empty,
+            Note = string.Empty,
             Color = string.Empty,
             Style = LinkStyle.Solid
         };
-
-        _sceneLinkDataService.AddSceneLink(sceneLink); // TODO：加入保存功能后，移出
+        
+        try
+        {
+            _sceneLinkDataService.AddSceneLink(sceneLink); // TODO：加入保存功能后，移出
+        }
+        catch (SqliteException e)
+        {
+            _logService.Error($"添加场景连线失败: {e.Message}");
+            return;
+        }
 
         _sceneLinkData.Add(sceneLink);
-
         SceneLinkTableRow row = new(sceneLink);
         Rows.Add(row);
         SelectedRowIndex = Rows.Count - 1;
@@ -210,35 +169,40 @@ public partial class SceneLinkTableViewModel : ViewModelBase
     /// <summary>
     /// 删除当前选中的场景连线。
     /// </summary>
+    /// <remarks>
+    /// 删除顺序为数据库、上下文、表格行。
+    /// 删除后优先选中原位置的行，如果删除的是最后一行，则选中前一行。
+    /// </remarks>
     [RelayCommand]
     private void DeleteSceneLink()
     {
         SceneLinkTableRow? selected = SelectedRow;
-
-        if (selected is null)
+        if (selected is null) return;
+        
+        SceneLinkInfo sceneLink = _sceneLinkData[selected.Uid];
+        
+        try
         {
+            _sceneLinkDataService.DeleteSceneLink(sceneLink); // TODO：加入保存功能后，移出
+        }
+        catch (SqliteException e)
+        {
+            _logService.Error($"删除场景连线失败: {e.Message}");
             return;
         }
-
-        SceneLinkInfo? sceneLink = _sceneLinkData.Items
-            .FirstOrDefault(item => item.Uid == selected.Uid);
-
-        if (sceneLink is null)
-        {
-            return;
-        }
-
-        int index = Rows.IndexOf(selected);
-
-        _sceneLinkDataService.DeleteSceneLink(sceneLink);
+        
         _sceneLinkData.Remove(sceneLink);
-        Rows.RemoveAt(index);
+        int index = SelectedRowIndex;
+        Rows.RemoveAt(SelectedRowIndex);  // 删除后会自动将 SelectedRowIndex 设置为 -1
 
-        SelectedRowIndex = Rows.Count == 0
-            ? -1
-            : Math.Min(index, Rows.Count - 1);
+        // 如果删除的是最后一行，则选中前一行，否则选中当前行
+        SelectedRowIndex = Rows.Count == 0 ? -1 : Math.Min(index, Rows.Count - 1);
     }
-
+    
+    // ================================================================================
+    // 私有方法
+    // ================================================================================
+    
     /// <summary>
     /// 项目打开后初始化章节筛选和连线表格。
     /// </summary>
@@ -252,27 +216,62 @@ public partial class SceneLinkTableViewModel : ViewModelBase
     /// </summary>
     private void OnProjectClosed()
     {
-        SelectedRow = null;
         SelectedRowIndex = -1;
         Rows.Clear();
-        ChapterOptions.Clear();
+        
         SelectedChapterOption = null;
+        ChapterOptions.Clear();
+    }
+    
+    /// <summary>
+    /// 当前章节筛选变化时刷新表格。
+    /// </summary>
+    /// <param name="value">新的章节筛选。</param>
+    partial void OnSelectedChapterOptionChanged(StringOption? value)
+    {
+        ApplyFilter();
+    }
+
+    /// <summary>
+    /// 重新生成章节筛选选项并保留当前筛选章节。
+    /// </summary>
+    public void RefreshChapterOptions()
+    {
+        string? selectedChapterId = SelectedChapterOption?.Id;
+
+        ChapterOptions.Clear();
+        ChapterOptions.Add(new StringOption(OptionIds.All, "全部场景"));
+        ChapterOptions.Add(new StringOption(OptionIds.Unassigned, "未归档场景"));
+
+        for (int i = 0; i < _chapterData.Count; i++)
+        {
+            ChapterInfo chapter = _chapterData[i];
+            ChapterOptions.Add(new StringOption(chapter.Id, 
+                $"{BusinessIdFormatter.GetChapterName(chapter.Id)} {chapter.Title}"));
+        }
+
+        SelectedChapterOption = ChapterOptions.FirstOrDefault(option => option.Id == selectedChapterId)
+                                ?? ChapterOptions[0];
+
+        ApplyFilter();
     }
 
     /// <summary>
     /// 按当前章节筛选重建连线表格行。
     /// </summary>
+    /// <remarks>
+    /// TODO: 每次筛选变化时都是清除所有行后重新添加，未来可能需要优化。
+    /// </remarks>
     private void ApplyFilter()
     {
-        string? chapterId = SelectedChapterOption?.Id;
+        if (SelectedChapterOption is null) return;
+        
+        string chapterId = SelectedChapterOption.Id;
         bool unassigned = chapterId == OptionIds.Unassigned;
-
-        ChapterInfo? chapter = string.IsNullOrWhiteSpace(chapterId) || unassigned
-            ? null
-            : _chapterData[chapterId];
-
+        bool all = chapterId == OptionIds.All;
+        ChapterInfo? chapter = unassigned || all ? null : _chapterData[chapterId];
+        
         SelectedRow = null;
-        SelectedRowIndex = -1;
         Rows.Clear();
 
         for (int i = 0; i < _sceneLinkData.Count; i++)
@@ -291,14 +290,5 @@ public partial class SceneLinkTableViewModel : ViewModelBase
 
             Rows.Add(new SceneLinkTableRow(sceneLink));
         }
-    }
-
-    /// <summary>
-    /// 当前章节筛选变化时刷新表格。
-    /// </summary>
-    /// <param name="value">新的章节筛选。</param>
-    partial void OnSelectedChapterOptionChanged(StringOption? value)
-    {
-        ApplyFilter();
     }
 }

@@ -13,8 +13,8 @@ public partial class NodeGraphView : UserControl
 {
     private GraphNodeViewModel? _draggedNode;
     private Point _dragStart;
-    private double _nodeStartX;
-    private double _nodeStartY;
+    private float _nodeStartX;
+    private float _nodeStartY;
     private bool _isPanning;
     private Point _panStart;
     private Vector _panOffsetStart;
@@ -146,8 +146,8 @@ public partial class NodeGraphView : UserControl
         }
 
         Point position = e.GetPosition(GraphCanvas);
-        _draggedNode.X = Math.Max(0, _nodeStartX + position.X - _dragStart.X);
-        _draggedNode.Y = Math.Max(0, _nodeStartY + position.Y - _dragStart.Y);
+        _draggedNode.X = Math.Max(0, _nodeStartX + (float) (position.X - _dragStart.X));
+        _draggedNode.Y = Math.Max(0, _nodeStartY + (float) (position.Y - _dragStart.Y));
 
         if (DataContext is NodeGraphViewModel viewModel)
         {

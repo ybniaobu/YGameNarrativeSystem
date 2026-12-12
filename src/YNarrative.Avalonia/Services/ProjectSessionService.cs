@@ -19,9 +19,9 @@ public sealed class ProjectSessionService
     public KeyedTableData<ChapterInfo> ChapterData { get; } = new(3);
     public KeyedTableData<CharacterInfo> CharacterData { get; } = new(10);
     public KeyedTableData<SceneInfo> SceneData { get; } = new(20);
-    public TableData<SceneLinkInfo> SceneLinkData { get; } = new(20);
-    public KeyedTableData<LineInfo> LineData { get; } = new(100);
-    public TableData<LineLinkInfo> LineLinkData { get; } = new(100);
+    public UidTableData<SceneLinkInfo> SceneLinkData { get; } = new(20);
+    public KeyedTableData<LineInfo> LineData { get; } = new(200);
+    public UidTableData<LineLinkInfo> LineLinkData { get; } = new(200);
     public TableData<EditorMetaInfo> EditorMetaData { get; } = new(1);
     
     // ================================================================================

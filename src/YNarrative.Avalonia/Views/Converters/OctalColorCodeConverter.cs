@@ -11,7 +11,7 @@ public sealed class OctalColorCodeConverter : IValueConverter
     {
         string text = value as string ?? string.Empty;
         
-        return Color.TryParse(text, out Color color) ? color : Colors.Transparent;
+        return Color.TryParse(text, out Color color) ? color : Colors.White;
     }
     
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)

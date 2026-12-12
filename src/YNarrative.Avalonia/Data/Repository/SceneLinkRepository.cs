@@ -29,7 +29,7 @@ public sealed class SceneLinkRepository
                 sl.from_scene,
                 sl.to_scene,
                 sl.label,
-                sl.description,
+                sl.note,
                 sl.color,
                 sl.style
             FROM scene_links AS sl
@@ -49,7 +49,7 @@ public sealed class SceneLinkRepository
                 FromScene = reader.GetInt64(2),
                 ToScene = reader.GetInt64(3),
                 Label = reader.GetString(4),
-                Description = reader.GetString(5),
+                Note = reader.GetString(5),
                 Color = reader.GetString(6),
                 Style = LinkStyleExtensions.Parse(reader.GetString(7))
             });
@@ -75,7 +75,7 @@ public sealed class SceneLinkRepository
                 from_scene,
                 to_scene,
                 label,
-                description,
+                note,
                 color,
                 style
             )
@@ -85,7 +85,7 @@ public sealed class SceneLinkRepository
                 $fromScene,
                 $toScene,
                 $label,
-                $description,
+                $note,
                 $color,
                 $style
             )
@@ -118,7 +118,7 @@ public sealed class SceneLinkRepository
                 from_scene = $fromScene,
                 to_scene = $toScene,
                 label = $label,
-                description = $description,
+                note = $note,
                 color = $color,
                 style = $style
             WHERE uid = $uid;
@@ -160,10 +160,10 @@ public sealed class SceneLinkRepository
     {
         command.Parameters.AddWithValue("$uid", sceneLinkInfo.Uid);
         command.Parameters.AddWithValue("$chapterUid", (object?) sceneLinkInfo.ChapterUid ?? DBNull.Value);
-        command.Parameters.AddWithValue("$fromScene", sceneLinkInfo.FromScene);
-        command.Parameters.AddWithValue("$toScene", sceneLinkInfo.ToScene);
+        command.Parameters.AddWithValue("$fromScene", (object?) sceneLinkInfo.FromScene ?? DBNull.Value);
+        command.Parameters.AddWithValue("$toScene", (object?) sceneLinkInfo.ToScene ?? DBNull.Value);
         command.Parameters.AddWithValue("$label", sceneLinkInfo.Label);
-        command.Parameters.AddWithValue("$description", sceneLinkInfo.Description);
+        command.Parameters.AddWithValue("$note", sceneLinkInfo.Note);
         command.Parameters.AddWithValue("$color", sceneLinkInfo.Color);
         command.Parameters.AddWithValue("$style", sceneLinkInfo.Style.ToStorageValue());
     }

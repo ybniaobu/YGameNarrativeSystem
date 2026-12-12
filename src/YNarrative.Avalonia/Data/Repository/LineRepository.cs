@@ -63,8 +63,8 @@ public sealed class LineRepository
                 EnabledIf = reader.GetString(10),
                 Note = reader.GetString(11),
                 Color = reader.GetString(12),
-                PosX = reader.GetDouble(13),
-                PosY = reader.GetDouble(14),
+                PosX = reader.GetFloat(13),
+                PosY = reader.GetFloat(14),
                 Status = StatusExtensions.Parse(reader.GetString(15))
             });
         }

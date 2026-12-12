@@ -9,6 +9,13 @@ using YNarrative.Avalonia.Services;
 
 namespace YNarrative.Avalonia.ViewModels.Tables;
 
+/// <summary>
+/// 表示 <c>lines</c> 表格中的一行显示数据，供 TableView 绑定。
+/// </summary>
+/// <remarks>
+/// 该类只负责显示，数据仍以 <see cref="LineInfo"/> 为准
+/// TODO: 未来大型表格可能需要使用虚拟化技术来优化性能。
+/// </remarks>
 public partial class LineTableRow : ObservableObject
 {
     public long Uid { get; }
@@ -16,17 +23,14 @@ public partial class LineTableRow : ObservableObject
     [ObservableProperty]
     public partial string Id { get; set; } = string.Empty;
     
-    public long? ChapterUid { get; private set; }
-    public long? SceneUid { get; private set; }
-
     [ObservableProperty]
-    public partial string SceneId { get; set; } = string.Empty;
-
+    public partial long? ChapterUid { get; set; }
+    
     [ObservableProperty]
-    public partial string? CharacterId { get; set; } = string.Empty;
-
+    public partial long? SceneUid { get; set; }
+    
     [ObservableProperty]
-    public partial string CharacterName { get; set; } = string.Empty;
+    public partial long? CharacterUid { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DisplayTypeText))]
@@ -59,10 +63,14 @@ public partial class LineTableRow : ObservableObject
     public partial string Color { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial double PosX { get; set; }
+    [NotifyPropertyChangedFor(nameof(PositionText))]
+    public partial float PosX { get; set; }
 
     [ObservableProperty]
-    public partial double PosY { get; set; }
+    [NotifyPropertyChangedFor(nameof(PositionText))]
+    public partial float PosY { get; set; }
+    
+    public string PositionText => $"({PosX:F2}, {PosY:F2})";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusText))]
@@ -70,33 +78,26 @@ public partial class LineTableRow : ObservableObject
 
     public string StatusText => Status.ToDisplayName();
 
-    public LineTableRow(
-        LineInfo line,
-        KeyedTableData<SceneInfo> sceneContext,
-        KeyedTableData<CharacterInfo> characterContext)
+    /// <summary>
+    /// 使用台词数据初始化表格行。
+    /// </summary>
+    /// <param name="line">台词数据。</param>
+    public LineTableRow(LineInfo line)
     {
         Uid = line.Uid;
-        ChapterUid = line.ChapterUid;
-        SceneUid = line.SceneUid;
-        Update(line, sceneContext, characterContext);
+        Update(line);
     }
 
-    public void Update(
-        LineInfo line,
-        KeyedTableData<SceneInfo> sceneContext,
-        KeyedTableData<CharacterInfo> characterContext)
+    /// <summary>
+    /// 使用最新的场景连线数据更新当前行。
+    /// </summary>
+    /// <param name="line">最新的场景连线数据。</param>
+    public void Update(LineInfo line)
     {
+        Id = line.Id;
         ChapterUid = line.ChapterUid;
         SceneUid = line.SceneUid;
-        Id = line.Id;
-        SceneId = sceneContext.Items
-            .FirstOrDefault(scene => scene.Uid == line.SceneUid)?.Id
-            ?? string.Empty;
-        CharacterInfo? character = line.CharacterUid is long characterUid
-            ? characterContext.Items.FirstOrDefault(item => item.Uid == characterUid)
-            : null;
-        CharacterId = character?.Id ?? string.Empty;
-        CharacterName = character?.Name ?? string.Empty;
+        CharacterUid = line.CharacterUid;
         DisplayType = line.DisplayType;
         FlowType = line.FlowType;
         DefaultText = line.DefaultText;
@@ -111,37 +112,43 @@ public partial class LineTableRow : ObservableObject
     }
 }
 
+/// <summary>
+/// 表示 <c>lines</c> 表格的 ViewModel，负责管理表格行的显示和操作。
+/// </summary>
 public partial class LineTableViewModel : ViewModelBase
 {
+    private readonly KeyedTableData<ChapterInfo> _chapterData;
+    private readonly KeyedTableData<CharacterInfo> _characterData;
+    private readonly KeyedTableData<SceneInfo> _sceneData;
+    private readonly KeyedTableData<LineInfo> _lineData;
+    
     private readonly ProjectSessionService _projectSessionService;
-    private readonly KeyedTableData<ChapterInfo> _chapterContext;
-    private readonly KeyedTableData<SceneInfo> _sceneContext;
-    private readonly KeyedTableData<CharacterInfo> _characterContext;
-    private readonly KeyedTableData<LineInfo> _lineContext;
     private readonly LineDataService _lineDataService;
+    private readonly LogService _logService;
 
-    public LineTableViewModel(ProjectSessionService projectSessionService, LineDataService lineDataService)
+    public LineTableViewModel(
+        ProjectSessionService projectSessionService, 
+        LineDataService lineDataService, 
+        LogService logService)
     {
+        _chapterData = projectSessionService.ChapterData;
+        _characterData = projectSessionService.CharacterData;
+        _sceneData = projectSessionService.SceneData;
+        _lineData = projectSessionService.LineData;
+        
         _projectSessionService = projectSessionService;
-        _chapterContext = projectSessionService.ChapterData;
-        _sceneContext = projectSessionService.SceneData;
-        _characterContext = projectSessionService.CharacterData;
-        _lineContext = projectSessionService.LineData;
         _lineDataService = lineDataService;
+        _logService = logService;
 
         _projectSessionService.ProjectOpened += OnProjectOpened;
         _projectSessionService.ProjectClosed += OnProjectClosed;
     }
+    
+    // ================================================================================
+    // 观察字段
+    // ================================================================================
 
     public ObservableCollection<LineTableRow> Rows { get; } = new();
-    public ObservableCollection<StringOption> ChapterOptions { get; } = new();
-    public ObservableCollection<StringOption> SceneOptions { get; } = new();
-
-    [ObservableProperty]
-    public partial StringOption? SelectedChapterOption { get; set; }
-
-    [ObservableProperty]
-    public partial StringOption? SelectedSceneOption { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelectedRow))]
@@ -151,52 +158,45 @@ public partial class LineTableViewModel : ViewModelBase
     public partial int SelectedRowIndex { get; set; } = -1;
 
     public bool HasSelectedRow => SelectedRow is not null;
+    
+    public ObservableCollection<StringOption> ChapterOptions { get; } = new();
+    public ObservableCollection<StringOption> SceneOptions { get; } = new();
+    
+    [ObservableProperty]
+    public partial StringOption? SelectedChapterOption { get; set; }
 
-    public void RefreshChapterOptions()
-    {
-        string? selectedChapterId = SelectedChapterOption?.Id;
+    [ObservableProperty]
+    public partial StringOption? SelectedSceneOption { get; set; }
+    
+    // ================================================================================
+    // 命令
+    // ================================================================================
 
-        ChapterOptions.Clear();
-        ChapterOptions.Add(new StringOption(null, "全部章节"));
-        ChapterOptions.Add(new StringOption(OptionIds.Unassigned, "未归档"));
-
-        for (int i = 0; i < _chapterContext.Count; i++)
-        {
-            ChapterInfo chapter = _chapterContext[i];
-            ChapterOptions.Add(new StringOption(chapter.Id, $"{chapter.Id} {chapter.Title}"));
-        }
-
-        SelectedChapterOption = ChapterOptions.FirstOrDefault(option => option.Id == selectedChapterId)
-            ?? ChapterOptions[0];
-
-        RefreshSceneOptions();
-    }
-
+    /// <summary>
+    /// 添加新台词。
+    /// </summary>
+    /// <remarks>
+    /// 选中场景时自动生成 <c>ch*_s*_l*</c> 格式的业务 ID，全部或未归档时生成 <c>ch00_s0000_l000000</c>。
+    /// 写入数据库后同步写入 <see cref="ProjectSessionService.LineData"/> 和 <see cref="Rows"/>，并选中新行。
+    /// </remarks>
     [RelayCommand]
     private void AddLine()
     {
-        string? sceneId = SelectedSceneOption?.Id;
-        bool unassignedScene = string.IsNullOrWhiteSpace(sceneId) ||
-                               sceneId == OptionIds.Unassigned;
-
-        SceneInfo? scene = unassignedScene
-            ? null
-            : _sceneContext[sceneId!];
-
-        if (!unassignedScene && scene is null)
-        {
-            return;
-        }
-
-        ChapterInfo? chapter = scene?.ChapterUid is long chapterUid
-            ? _chapterContext.Items.FirstOrDefault(item => item.Uid == chapterUid)
-            : null;
+        if (SelectedSceneOption is null) return;
+        if (SelectedChapterOption is null) return;
+        
+        string sceneId = SelectedSceneOption.Id;
+        string chapterId = SelectedChapterOption.Id;
+        bool sceneUnassigned = sceneId == OptionIds.Unassigned || sceneId == OptionIds.All;
+        bool chapterUnassigned = chapterId == OptionIds.Unassigned || chapterId == OptionIds.All;
+        SceneInfo? scene = sceneUnassigned ? null : _sceneData[sceneId];
+        ChapterInfo? chapter = chapterUnassigned ? null : _chapterData[chapterId];
 
         LineInfo line = new()
         {
             Uid = UidGenerator.CreateUid(),
-            Id = NextLineId(scene?.Id),
-            ChapterUid = chapter?.Uid,
+            Id = NextLineId(scene?.Id), // 【书签】加入场景未选择但章节已选择的情况
+            ChapterUid = sceneUnassigned ? chapter?.Uid : scene?.ChapterUid,
             SceneUid = scene?.Uid,
             DisplayType = LineDisplayType.Common,
             FlowType = LineFlowType.Next,
@@ -214,9 +214,9 @@ public partial class LineTableViewModel : ViewModelBase
 
         _lineDataService.AddLine(line); // TODO：加入保存功能后，移出
 
-        _lineContext.Add(line);
+        _lineData.Add(line);
 
-        LineTableRow row = new(line, _sceneContext, _characterContext);
+        LineTableRow row = new(line);
         Rows.Add(row);
         SelectedRowIndex = Rows.Count - 1;
     }
@@ -231,7 +231,7 @@ public partial class LineTableViewModel : ViewModelBase
             return;
         }
 
-        LineInfo? line = _lineContext[selected.Id];
+        LineInfo? line = _lineData[selected.Id];
 
         if (line is null)
         {
@@ -241,7 +241,7 @@ public partial class LineTableViewModel : ViewModelBase
         int index = Rows.IndexOf(selected);
 
         _lineDataService.DeleteLine(line);
-        _lineContext.Remove(line);
+        _lineData.Remove(line);
         Rows.RemoveAt(index);
 
         SelectedRowIndex = Rows.Count == 0
@@ -264,6 +264,26 @@ public partial class LineTableViewModel : ViewModelBase
         SelectedChapterOption = null;
         SelectedSceneOption = null;
     }
+    
+    public void RefreshChapterOptions()
+    {
+        string? selectedChapterId = SelectedChapterOption?.Id;
+
+        ChapterOptions.Clear();
+        ChapterOptions.Add(new StringOption(null, "全部章节"));
+        ChapterOptions.Add(new StringOption(OptionIds.Unassigned, "未归档"));
+
+        for (int i = 0; i < _chapterData.Count; i++)
+        {
+            ChapterInfo chapter = _chapterData[i];
+            ChapterOptions.Add(new StringOption(chapter.Id, $"{chapter.Id} {chapter.Title}"));
+        }
+
+        SelectedChapterOption = ChapterOptions.FirstOrDefault(option => option.Id == selectedChapterId)
+                                ?? ChapterOptions[0];
+
+        RefreshSceneOptions();
+    }
 
     private void RefreshSceneOptions()
     {
@@ -273,15 +293,15 @@ public partial class LineTableViewModel : ViewModelBase
 
         ChapterInfo? chapter = string.IsNullOrWhiteSpace(chapterId) || unassignedChapter
             ? null
-            : _chapterContext[chapterId];
+            : _chapterData[chapterId];
 
         SceneOptions.Clear();
         SceneOptions.Add(new StringOption(null, "全部场景"));
         SceneOptions.Add(new StringOption(OptionIds.Unassigned, "未归档场景"));
 
-        for (int i = 0; i < _sceneContext.Count; i++)
+        for (int i = 0; i < _sceneData.Count; i++)
         {
-            SceneInfo scene = _sceneContext[i];
+            SceneInfo scene = _sceneData[i];
 
             if (unassignedChapter && scene.ChapterUid is not null)
             {
@@ -311,18 +331,18 @@ public partial class LineTableViewModel : ViewModelBase
 
         ChapterInfo? chapter = string.IsNullOrWhiteSpace(chapterId) || unassignedChapter
             ? null
-            : _chapterContext[chapterId];
+            : _chapterData[chapterId];
         SceneInfo? scene = string.IsNullOrWhiteSpace(sceneId) || unassignedScene
             ? null
-            : _sceneContext[sceneId];
+            : _sceneData[sceneId];
 
         SelectedRow = null;
         SelectedRowIndex = -1;
         Rows.Clear();
 
-        for (int i = 0; i < _lineContext.Count; i++)
+        for (int i = 0; i < _lineData.Count; i++)
         {
-            LineInfo line = _lineContext[i];
+            LineInfo line = _lineData[i];
 
             if (unassignedChapter && line.ChapterUid is not null)
             {
@@ -344,7 +364,7 @@ public partial class LineTableViewModel : ViewModelBase
                 continue;
             }
 
-            Rows.Add(new LineTableRow(line, _sceneContext, _characterContext));
+            Rows.Add(new LineTableRow(line));
         }
     }
 
@@ -355,9 +375,9 @@ public partial class LineTableViewModel : ViewModelBase
             : $"{sceneId}_l";
         int maxNumber = 0;
 
-        for (int i = 0; i < _lineContext.Count; i++)
+        for (int i = 0; i < _lineData.Count; i++)
         {
-            LineInfo line = _lineContext[i];
+            LineInfo line = _lineData[i];
 
             if (!line.Id.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             {

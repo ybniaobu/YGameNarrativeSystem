@@ -2,25 +2,24 @@
 
 namespace YNarrative.Avalonia.Models;
 
-public sealed class KeyedTableData<T> : TableData<T> where T : class, IKeyedEntity, new()
+/// <summary>
+/// 表格数据类，提供对数据的增删改查操作，并支持通过 uid 和业务键进行快速索引。
+/// </summary>
+/// <typeparam name="T">表格数据的类型，必须实现 IKeyedEntity 接口。</typeparam>
+public sealed class KeyedTableData<T> : UidTableData<T> where T : class, IKeyedEntity, new()
 {
     private readonly Dictionary<string, T> _byId;
-    private readonly Dictionary<long, T> _byUid;
     
-    public new T this[int index] => base[index];
     public T this[string id] => _byId[id];
-    public T this[long uid] => _byUid[uid];
     
     public KeyedTableData() : base()
     {
         _byId = new Dictionary<string, T>();
-        _byUid = new Dictionary<long, T>();
     }
     
     public KeyedTableData(int capacity) : base(capacity)
     {
         _byId = new Dictionary<string, T>(capacity);
-        _byUid = new Dictionary<long, T>(capacity);
     }
     
     /// <summary>
@@ -36,7 +35,7 @@ public sealed class KeyedTableData<T> : TableData<T> where T : class, IKeyedEnti
     
     public override void Add(T item)
     {
-        if (_byId.TryAdd(item.Id, item) && _byUid.TryAdd(item.Uid, item))
+        if (_byId.TryAdd(item.Id, item))
         {
             base.Add(item);
         }
@@ -44,7 +43,7 @@ public sealed class KeyedTableData<T> : TableData<T> where T : class, IKeyedEnti
 
     public override bool Remove(T item)
     {
-        if (_byId.Remove(item.Id) && _byUid.Remove(item.Uid))
+        if (_byId.Remove(item.Id))
         {
             base.Remove(item);
             return true;
@@ -56,6 +55,5 @@ public sealed class KeyedTableData<T> : TableData<T> where T : class, IKeyedEnti
     {
         base.Clear();
         _byId.Clear();
-        _byUid.Clear();
     }
 }

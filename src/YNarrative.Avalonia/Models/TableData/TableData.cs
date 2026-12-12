@@ -4,12 +4,9 @@ using System.Collections.Generic;
 namespace YNarrative.Avalonia.Models;
 
 /// <summary>
-/// 表格数据类，提供对数据的增删改查操作，并支持事件通知机制。
+/// 表格数据类，提供对数据的增删改查操作。
 /// </summary>
 /// <typeparam name="T">表格数据的类型，必须实现 IEntity 接口。</typeparam>
-/// <remarks>
-/// TODO: 未来增加池化机制，减少内存分配和垃圾回收的开销
-/// </remarks>
 public class TableData<T> where T : class, IEntity, new()
 {
     private readonly List<T> _items;

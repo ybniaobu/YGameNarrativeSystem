@@ -5,34 +5,25 @@ using System.ComponentModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using YNarrative.Avalonia.Data;
 using YNarrative.Avalonia.Models;
+using YNarrative.Avalonia.Models.Utilities;
 using YNarrative.Avalonia.Services;
 
 namespace YNarrative.Avalonia.ViewModels.Tables;
 
 /// <summary>
-/// 编辑当前选中场景连线的详情。
+/// 表示当前选中场景连线详情的 ViewModel，编辑连线场景信息时使用。
 /// </summary>
-/// <remarks>
-/// 连线的起点、终点、标签、说明、颜色和样式可编辑。
-/// 保存时写入数据库，并同步场景连线上下文和表格行。
-/// </remarks>
 public partial class SceneLinkDetailViewModel : ViewModelBase
 {
     private readonly SceneLinkTableViewModel _sceneLinkTable;
-    private readonly KeyedTableData<SceneInfo> _sceneContext;
-    private readonly TableData<SceneLinkInfo> _sceneLinkContext;
+    
+    private readonly KeyedTableData<SceneInfo> _sceneData;
+    private readonly UidTableData<SceneLinkInfo> _sceneLinkData;
+    
     private readonly SceneLinkDataService _sceneLinkDataService;
     private readonly LogService _logService;
-
-    /// <summary>
-    /// 初始化场景连线详情视图模型。
-    /// </summary>
-    /// <param name="sceneLinkTable">场景连线表格视图模型。</param>
-    /// <param name="projectSessionService">当前项目会话。</param>
-    /// <param name="sceneLinkDataService">场景连线持久化服务。</param>
-    /// <param name="logService">日志服务。</param>
+    
     public SceneLinkDetailViewModel(
         SceneLinkTableViewModel sceneLinkTable,
         ProjectSessionService projectSessionService,
@@ -42,172 +33,94 @@ public partial class SceneLinkDetailViewModel : ViewModelBase
         _sceneLinkTable = sceneLinkTable;
         _sceneLinkTable.PropertyChanged += OnSceneLinkTablePropertyChanged;
 
-        _sceneContext = projectSessionService.SceneData;
-        _sceneLinkContext = projectSessionService.SceneLinkData;
+        _sceneData = projectSessionService.SceneData;
+        _sceneLinkData = projectSessionService.SceneLinkData;
+        
         _sceneLinkDataService = sceneLinkDataService;
         _logService = logService;
     }
-
-    /// <summary>
-    /// 获取当前选中的场景连线行。
-    /// </summary>
+    
+    // ================================================================================
+    // 观察字段
+    // ================================================================================
+    
     public SceneLinkTableRow? SelectedRow => _sceneLinkTable.SelectedRow;
-
-    /// <summary>
-    /// 获取是否选中了场景连线行。
-    /// </summary>
     public bool HasSelectedRow => _sceneLinkTable.HasSelectedRow;
-
-    /// <summary>
-    /// 获取当前连线的运行时唯一标识。
-    /// </summary>
+    
+    public LinkStyle[] StyleOptions { get; } = Enum.GetValues<LinkStyle>();
+    
     public long Uid => SelectedRow?.Uid ?? 0;
-
-    /// <summary>
-    /// 获取当前连线所属章节的 UID。
-    /// </summary>
-    public long ChapterUid => SelectedRow?.ChapterUid ?? 0;
-
-    /// <summary>
-    /// 获取可选的起点场景。
-    /// </summary>
-    public ObservableCollection<StringOption> FromSceneOptions { get; } = new();
-
-    /// <summary>
-    /// 获取可选的终点场景。
-    /// </summary>
-    public ObservableCollection<StringOption> ToSceneOptions { get; } = new();
-
-    /// <summary>
-    /// 获取连线样式的下拉选项。
-    /// </summary>
-    public IReadOnlyList<EnumOption<LinkStyle>> StyleOptions { get; } =
-    [
-        new(LinkStyle.Solid, LinkStyle.Solid.ToDisplayName()),
-        new(LinkStyle.Dashed, LinkStyle.Dashed.ToDisplayName()),
-        new(LinkStyle.Dotted, LinkStyle.Dotted.ToDisplayName())
-    ];
-
-    /// <summary>
-    /// 获取或设置起点场景。
-    /// </summary>
+    
     [ObservableProperty]
-    public partial StringOption? SelectedFromScene { get; set; }
-
-    /// <summary>
-    /// 获取或设置终点场景。
-    /// </summary>
+    public partial long? ChapterUid { get; set; }
+    
     [ObservableProperty]
-    public partial StringOption? SelectedToScene { get; set; }
-
-    /// <summary>
-    /// 获取或设置连线标签。
-    /// </summary>
+    public partial long? FromScene { get; set; }
+    
+    [ObservableProperty]
+    public partial long? ToScene { get; set; }
+    
     [ObservableProperty]
     public partial string Label { get; set; } = string.Empty;
-
-    /// <summary>
-    /// 获取或设置连线说明。
-    /// </summary>
+    
     [ObservableProperty]
-    public partial string Description { get; set; } = string.Empty;
-
-    /// <summary>
-    /// 获取或设置连线颜色。
-    /// </summary>
+    public partial string Note { get; set; } = string.Empty;
+    
     [ObservableProperty]
     public partial string Color { get; set; } = string.Empty;
-
-    /// <summary>
-    /// 获取或设置连线样式。
-    /// </summary>
+    
     [ObservableProperty]
-    public partial EnumOption<LinkStyle>? StyleOption { get; set; }
-
-    /// <summary>
-    /// 保存当前场景连线的编辑内容。
-    /// </summary>
+    public partial LinkStyle StyleOption { get; set; } = LinkStyle.Solid;
+    
+    // ================================================================================
+    // 命令
+    // ================================================================================
+    
     [RelayCommand]
     private void Save()
     {
-        SceneLinkTableRow? selectedRow = SelectedRow;
+        if (!HasSelectedRow) return;
 
-        if (selectedRow is null)
-        {
-            return;
-        }
-
-        if (SelectedFromScene?.Id is not string fromId ||
-            SelectedToScene?.Id is not string toId)
-        {
-            _logService.Error("保存失败：必须选择起点和终点场景");
-            return;
-        }
-
-        SceneInfo? fromScene = _sceneContext[fromId];
-        SceneInfo? toScene = _sceneContext[toId];
-
-        if (fromScene is null || toScene is null)
-        {
-            _logService.Error("保存失败：场景不存在");
-            return;
-        }
-
-        if (fromScene.Uid == toScene.Uid)
-        {
-            _logService.Error("保存失败：起点和终点不能相同");
-            return;
-        }
-
-        SceneLinkInfo? sceneLink = _sceneLinkContext.Items
-            .FirstOrDefault(item => item.Uid == selectedRow.Uid);
-
-        if (sceneLink is null)
-        {
-            _logService.Error("保存失败：未找到场景连线");
-            return;
-        }
-
+        SceneLinkInfo sceneLink = _sceneLinkData[SelectedRow!.Uid];
+        
         try
         {
-            sceneLink.FromScene = fromScene.Uid;
-            sceneLink.ToScene = toScene.Uid;
+            sceneLink.ChapterUid = ChapterUid;
+            sceneLink.FromScene = FromScene;
+            sceneLink.ToScene = ToScene;
             sceneLink.Label = Label.Trim();
-            sceneLink.Description = Description.Trim();
+            sceneLink.Note = Note.Trim();
             sceneLink.Color = Color.Trim();
-            sceneLink.Style = StyleOption?.Value ?? LinkStyle.Solid;
+            sceneLink.Style = StyleOption;
 
-            _sceneLinkDataService.UpdateSceneLink(sceneLink);
-            selectedRow.Update(sceneLink);
-
-            _logService.Info("已保存");
+            // TODO：这里存在一个问题：若数据库更新报错，但场景数据已经更新了，会导致数据不一致。这里先不解决，等保存功能完善后再处理。
+            _sceneLinkDataService.UpdateSceneLink(sceneLink); // TODO：加入保存功能后，移出
+            
+            SelectedRow.Update(sceneLink);
         }
         catch (Exception e)
         {
             _logService.Error($"保存失败：{e.Message}");
         }
     }
+    
+    // ================================================================================
+    // 私有方法
+    // ================================================================================
 
     /// <summary>
     /// 处理场景连线表格选中行变化。
     /// </summary>
-    /// <param name="sender">事件源。</param>
-    /// <param name="e">属性变化参数。</param>
-    private void OnSceneLinkTablePropertyChanged(
-        object? sender,
-        PropertyChangedEventArgs e)
+    private void OnSceneLinkTablePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(SceneLinkTableViewModel.SelectedRow))
+        if (e.PropertyName is nameof(SceneLinkTableViewModel.SelectedRow))
         {
-            return;
+            OnPropertyChanged(nameof(SelectedRow));
+            OnPropertyChanged(nameof(HasSelectedRow));
+            OnPropertyChanged(nameof(Uid));
+
+            LoadFromSelection();
         }
-
-        OnPropertyChanged(nameof(SelectedRow));
-        OnPropertyChanged(nameof(HasSelectedRow));
-        OnPropertyChanged(nameof(Uid));
-        OnPropertyChanged(nameof(ChapterUid));
-
-        LoadFromSelection();
     }
 
     /// <summary>
@@ -216,40 +129,14 @@ public partial class SceneLinkDetailViewModel : ViewModelBase
     private void LoadFromSelection()
     {
         SceneLinkTableRow? selected = SelectedRow;
-
-        FromSceneOptions.Clear();
-        ToSceneOptions.Clear();
-
-        if (selected is null)
-        {
-            SelectedFromScene = null;
-            SelectedToScene = null;
-            Label = string.Empty;
-            Description = string.Empty;
-            Color = string.Empty;
-            StyleOption = null;
-            return;
-        }
-
-        SceneInfo[] scenes = _sceneContext.Items
-            .Where(scene => scene.ChapterUid == selected.ChapterUid)
-            .OrderBy(scene => scene.Id)
-            .ToArray();
-
-        foreach (SceneInfo scene in scenes)
-        {
-            FromSceneOptions.Add(new StringOption(scene.Id, $"{scene.Id} {scene.Title}"));
-            ToSceneOptions.Add(new StringOption(scene.Id, $"{scene.Id} {scene.Title}"));
-        }
-
-        SelectedFromScene = FromSceneOptions.FirstOrDefault(
-            option => option.Id == _sceneContext[selected.FromScene].Id);
-        SelectedToScene = ToSceneOptions.FirstOrDefault(
-            option => option.Id == _sceneContext[selected.ToScene].Id);
+        if (selected is null) return;
+        
+        ChapterUid = selected.ChapterUid;
+        FromScene = selected.FromScene;
+        ToScene = selected.ToScene;
         Label = selected.Label;
-        Description = selected.Description;
+        Note = selected.Note;
         Color = selected.Color;
-        StyleOption = StyleOptions.FirstOrDefault(
-            option => option.Value == selected.Style);
+        StyleOption = selected.Style;
     }
 }

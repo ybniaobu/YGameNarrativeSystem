@@ -129,16 +129,7 @@ public partial class ChapterDetailViewModel : ViewModelBase
     private void LoadFromSelection()
     {
         ChapterTableRow? selected = SelectedRow;
-
-        if (selected is null)
-        {
-            Id = string.Empty;
-            Title = string.Empty;
-            Description = string.Empty;
-            Note = string.Empty;
-            ChapterStatus = Status.Draft;
-            return;
-        }
+        if (selected is null) return;
 
         Id = selected.Id;
         Title = selected.Title;

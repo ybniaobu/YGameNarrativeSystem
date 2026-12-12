@@ -12,7 +12,7 @@
 
 # 代码
 
-书签：SceneLinkTableViewModel 是否删除【添加连线】和【删除连线】命令，改为只能在节点图中操作。
+书签：LineTableViewModel 的 AddLine()。
 
 1. 烘焙以及烘焙校验
     - 先 JSON、SQLite，二进制等编辑器功能差不多了再做
@@ -30,7 +30,7 @@
     - 撤销重做命令栈，UndoRedoService
     - 编辑器的 schema 版本号，迁移等问题
     - 导入 CSV/JSON 数据，导出 CSV/JSON 快照
-    - 考虑项：Info 是否有池化的必要
+    - 考虑项：DataTable 是否懒加载，表格数据在第一次访问时才加载
 
 4. 节点图优化
     - 节点端口、连线创建/删除

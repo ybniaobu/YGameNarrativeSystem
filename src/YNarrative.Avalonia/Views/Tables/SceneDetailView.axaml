@@ -129,8 +129,8 @@
                     <ColorPicker Grid.Row="4"
                                  Grid.Column="1"
                                  Color="{Binding Color,
-                                 Converter={StaticResource OctalColorCodeConverter},
-                                 Mode=TwoWay}" />
+                                    Converter={StaticResource OctalColorCodeConverter},
+                                    Mode=TwoWay}" />
 
                     <TextBlock Grid.Row="5"
                                Grid.Column="0"

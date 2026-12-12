@@ -9,11 +9,11 @@
              x:Class="YNarrative.Avalonia.Views.Tables.SceneLinkTableView"
              x:DataType="tables:SceneLinkTableViewModel">
 
-    <Grid RowDefinitions="Auto,Auto,*"
+    <Grid RowDefinitions="Auto,*"
           Background="White">
 
         <Grid Grid.Row="0"
-              ColumnDefinitions="Auto,*,Auto"
+              ColumnDefinitions="Auto,*, Auto"
               Margin="0,0,0,8">
 
             <TextBlock Grid.Column="0"
@@ -28,7 +28,7 @@
                       DisplayMemberBinding="{Binding DisplayName}"
                       Width="260"
                       HorizontalAlignment="Left" />
-
+            
             <StackPanel Grid.Column="2"
                         Orientation="Horizontal"
                         Spacing="8"
@@ -46,12 +46,7 @@
 
         </Grid>
 
-        <Border Grid.Row="1"
-                Height="1"
-                Background="#E5E5E5"
-                Margin="0,0,0,8" />
-
-        <ScrollViewer Grid.Row="2"
+        <ScrollViewer Grid.Row="1"
                       HorizontalScrollBarVisibility="Auto"
                       VerticalScrollBarVisibility="Disabled">
 
@@ -61,39 +56,43 @@
                        MinWidth="960"
                        HorizontalAlignment="Left"
                        CornerRadius="0"
-                       BorderThickness="0"
+                       BorderThickness="0,1,0,0"
                        CanUserResizeColumns="True"
                        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                        ScrollViewer.VerticalScrollBarVisibility="Auto">
 
                 <TableView.Columns>
 
-                    <TableViewColumn Header="uid"
-                                     Width="90"
+                    <TableViewColumn Header="UID"
+                                     Width="160"
                                      Binding="{Binding Uid}" />
+                    
+                    <TableViewColumn Header="所属章节 UID"
+                                     Width="160"
+                                     Binding="{Binding ChapterUid}" />
 
-                    <TableViewColumn Header="from_scene"
+                    <TableViewColumn Header="源场景 UID"
                                      Width="160"
                                      Binding="{Binding FromScene}" />
 
-                    <TableViewColumn Header="to_scene"
+                    <TableViewColumn Header="目标场景 UID"
                                      Width="160"
                                      Binding="{Binding ToScene}" />
 
-                    <TableViewColumn Header="label"
-                                     Width="160"
+                    <TableViewColumn Header="标签"
+                                     Width="100"
                                      Binding="{Binding Label}" />
 
-                    <TableViewColumn Header="description"
-                                     Width="240"
-                                     Binding="{Binding Description}" />
+                    <TableViewColumn Header="备注"
+                                     Width="200"
+                                     Binding="{Binding Note}" />
 
-                    <TableViewColumn Header="color"
-                                     Width="100"
+                    <TableViewColumn Header="颜色"
+                                     Width="80"
                                      Binding="{Binding Color}" />
 
-                    <TableViewColumn Header="style"
-                                     Width="90"
+                    <TableViewColumn Header="连线样式"
+                                     Width="80"
                                      Binding="{Binding StyleText}" />
 
                 </TableView.Columns>

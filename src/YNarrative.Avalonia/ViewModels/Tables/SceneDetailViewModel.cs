@@ -148,7 +148,6 @@ public partial class SceneDetailViewModel : ViewModelBase
             OnPropertyChanged(nameof(SelectedRow));
             OnPropertyChanged(nameof(HasSelectedRow));
             OnPropertyChanged(nameof(Uid));
-            OnPropertyChanged(nameof(ChapterUid));
 
             LoadFromSelection();
         }
@@ -175,26 +174,7 @@ public partial class SceneDetailViewModel : ViewModelBase
     private void LoadFromSelection()
     {
         SceneTableRow? selected = SelectedRow;
-
-        if (selected is null)
-        {
-            Id = string.Empty;
-            ChapterUid = null;
-            EntryLine = null;
-            Title = string.Empty;
-            SceneTypeOption = SceneType.Main;
-            Description = string.Empty;
-            Note = string.Empty;
-            Color = string.Empty;
-            PosX = 0;
-            PosY = 0;
-            StatusOption = Status.Draft;
-            
-            ChapterOptions.Clear();
-            SelectedChapterOption = null;
-            
-            return;
-        }
+        if (selected is null) return;
         
         Id = selected.Id;
         ChapterUid = selected.ChapterUid;

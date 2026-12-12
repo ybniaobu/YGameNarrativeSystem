@@ -21,7 +21,7 @@ public sealed class LineInfo : IKeyedEntity
     public string EnabledIf { get; set; } = string.Empty;
     public string Note { get; set; } = string.Empty;
     public string Color { get; set; } = string.Empty;
-    public double PosX { get; set; }
-    public double PosY { get; set; }
+    public float PosX { get; set; }
+    public float PosY { get; set; }
     public Status Status { get; set; } = Status.Draft;
 }

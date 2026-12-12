@@ -26,23 +26,23 @@ public partial class GraphNodeViewModel : ObservableObject
     /// 获取或设置节点横坐标。
     /// </summary>
     [ObservableProperty]
-    public partial double X { get; set; }
+    public partial float X { get; set; }
 
     /// <summary>
     /// 获取或设置节点纵坐标。
     /// </summary>
     [ObservableProperty]
-    public partial double Y { get; set; }
+    public partial float Y { get; set; }
 
     /// <summary>
     /// 获取节点宽度。
     /// </summary>
-    public double Width { get; init; } = 160;
+    public float Width { get; init; } = 160;
 
     /// <summary>
     /// 获取节点高度。
     /// </summary>
-    public double Height { get; init; } = 64;
+    public float Height { get; init; } = 64;
 
     /// <summary>
     /// 获取节点颜色。

@@ -131,17 +131,7 @@ public partial class CharacterDetailViewModel : ViewModelBase
     private void LoadFromSelection()
     {
         CharacterTableRow? selected = SelectedRow;
-
-        if (selected is null)
-        {
-            Id = string.Empty;
-            Name = string.Empty;
-            Color = string.Empty;
-            CharacterType = CharacterType.Npc;
-            Description = string.Empty;
-            Note = string.Empty;
-            return;
-        }
+        if (selected is null) return;
 
         Id = selected.Id;
         Name = selected.Name;

@@ -6,13 +6,13 @@ namespace YNarrative.Avalonia.Models;
 /// <remarks>
 /// 该类型是台词连线表的领域数据，保存在 ProjectSessionService 的台词连线数据中。
 /// </remarks>
-public sealed class LineLinkInfo : IEntity
+public sealed class LineLinkInfo : IUidEntity
 {
     public long Uid { get; init; }
     public long? ChapterUid { get; set; }
     public long? SceneUid { get; set; }
-    public long FromLine { get; set; }
-    public long ToLine { get; set; }
+    public long? FromLine { get; set; }
+    public long? ToLine { get; set; }
     public int Seq { get; set; } = 1;
     public string Label { get; set; } = string.Empty;
     public string Note { get; set; } = string.Empty;

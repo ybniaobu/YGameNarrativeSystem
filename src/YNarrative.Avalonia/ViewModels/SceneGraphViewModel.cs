@@ -211,7 +211,7 @@ public partial class SceneGraphViewModel : ViewModelBase
             long selectedUid = link.Uid;
 
             link.Label = EdgeLabel.Trim();
-            link.Description = EdgeDescription.Trim();
+            link.Note = EdgeDescription.Trim();
             link.Color = EdgeColor.Trim();
             link.Style = EdgeStyleOption?.Value ?? LinkStyle.Solid;
 
@@ -294,16 +294,16 @@ public partial class SceneGraphViewModel : ViewModelBase
         Edges.Clear();
 
         Dictionary<long, GraphNodeViewModel> nodesByUid = new();
-        double maxX = 0;
-        double maxY = 0;
+        float maxX = 0;
+        float maxY = 0;
 
         for (int i = 0; i < scenes.Length; i++)
         {
             SceneInfo scene = scenes[i];
-            double x = scene.PosX != 0 || scene.PosY != 0
+            float x = scene.PosX != 0 || scene.PosY != 0
                 ? scene.PosX + 40
                 : 80 + (i % 4) * 220;
-            double y = scene.PosX != 0 || scene.PosY != 0
+            float y = scene.PosX != 0 || scene.PosY != 0
                 ? scene.PosY + 40
                 : 80 + (i / 4) * 140;
 
@@ -337,8 +337,8 @@ public partial class SceneGraphViewModel : ViewModelBase
                     continue;
                 }
 
-                if (nodesByUid.TryGetValue(link.FromScene, out GraphNodeViewModel? from) &&
-                    nodesByUid.TryGetValue(link.ToScene, out GraphNodeViewModel? to))
+                if (nodesByUid.TryGetValue(link.FromScene ?? 0, out GraphNodeViewModel? from) &&
+                    nodesByUid.TryGetValue(link.ToScene ?? 0, out GraphNodeViewModel? to))
                 {
                     Edges.Add(new GraphEdgeViewModel(
                         from,
@@ -412,7 +412,7 @@ public partial class SceneGraphViewModel : ViewModelBase
             .FirstOrDefault(scene => scene.Uid == link.ToScene)?.Id
             ?? link.ToScene.ToString();
         EdgeLabel = link.Label;
-        EdgeDescription = link.Description;
+        EdgeDescription = link.Note;
         EdgeColor = link.Color;
         EdgeStyleOption = LinkStyleOptions.FirstOrDefault(option => option.Value == link.Style);
     }

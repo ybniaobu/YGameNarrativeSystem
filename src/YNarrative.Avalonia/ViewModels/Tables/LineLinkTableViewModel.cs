@@ -15,10 +15,18 @@ namespace YNarrative.Avalonia.ViewModels.Tables;
 public partial class LineLinkTableRow : ObservableObject
 {
     public long Uid { get; }
-    public long? ChapterUid { get; }
-    public long? SceneUid { get; }
-    public long FromLine { get; private set; }
-    public long ToLine { get; private set; }
+    
+    [ObservableProperty]
+    public partial long? ChapterUid { get; set; }
+    
+    [ObservableProperty]
+    public partial long? SceneUid { get; set; }
+    
+    [ObservableProperty]
+    public partial long? FromLine { get; set; }
+    
+    [ObservableProperty]
+    public partial long? ToLine { get; set; }
 
     [ObservableProperty]
     public partial string FromLineId { get; set; } = string.Empty;
@@ -51,12 +59,6 @@ public partial class LineLinkTableRow : ObservableObject
     {
         FromLine = lineLink.FromLine;
         ToLine = lineLink.ToLine;
-        FromLineId = lineContext.Items
-            .FirstOrDefault(line => line.Uid == lineLink.FromLine)?.Id
-            ?? lineLink.FromLine.ToString();
-        ToLineId = lineContext.Items
-            .FirstOrDefault(line => line.Uid == lineLink.ToLine)?.Id
-            ?? lineLink.ToLine.ToString();
         Seq = lineLink.Seq;
         Label = lineLink.Label;
         Note = lineLink.Note;
@@ -72,7 +74,7 @@ public partial class LineLinkTableViewModel : ViewModelBase
     private readonly KeyedTableData<ChapterInfo> _chapterContext;
     private readonly KeyedTableData<SceneInfo> _sceneContext;
     private readonly KeyedTableData<LineInfo> _lineContext;
-    private readonly TableData<LineLinkInfo> _lineLinkContext;
+    private readonly UidTableData<LineLinkInfo> _lineLinkContext;
     private readonly LineLinkDataService _lineLinkDataService;
 
     public LineLinkTableViewModel(

@@ -17,7 +17,7 @@ public partial class LineLinkDetailViewModel : ViewModelBase
 {
     private readonly LineLinkTableViewModel _lineLinkTable;
     private readonly KeyedTableData<LineInfo> _lineContext;
-    private readonly TableData<LineLinkInfo> _lineLinkContext;
+    private readonly UidTableData<LineLinkInfo> _lineLinkContext;
     private readonly LineLinkDataService _lineLinkDataService;
     private readonly LogService _logService;
 
@@ -148,15 +148,7 @@ public partial class LineLinkDetailViewModel : ViewModelBase
         FromLineOptions.Clear();
         ToLineOptions.Clear();
 
-        if (selected is null)
-        {
-            SelectedFromLine = null;
-            SelectedToLine = null;
-            Seq = 1;
-            Label = string.Empty;
-            Note = string.Empty;
-            return;
-        }
+        if (selected is null) return;
 
         LineInfo[] lines = _lineContext.Items
             .Where(line => line.SceneUid == selected.SceneUid)

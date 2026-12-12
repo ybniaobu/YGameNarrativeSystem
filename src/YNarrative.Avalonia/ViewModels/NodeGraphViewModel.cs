@@ -125,8 +125,8 @@ public partial class NodeGraphViewModel : ViewModelBase
     [ObservableProperty] public partial string NodeEnabledIf { get; set; } = string.Empty;
     [ObservableProperty] public partial string NodeNote { get; set; } = string.Empty;
     [ObservableProperty] public partial string NodeColor { get; set; } = string.Empty;
-    [ObservableProperty] public partial double NodePosX { get; set; }
-    [ObservableProperty] public partial double NodePosY { get; set; }
+    [ObservableProperty] public partial float NodePosX { get; set; }
+    [ObservableProperty] public partial float NodePosY { get; set; }
     [ObservableProperty] public partial EnumOption<Status>? NodeStatusOption { get; set; }
 
     [ObservableProperty] public partial long EdgeUid { get; set; }
@@ -156,8 +156,8 @@ public partial class NodeGraphViewModel : ViewModelBase
 
         try
         {
-            line.PosX = Math.Max(0, node.X - 40);
-            line.PosY = Math.Max(0, node.Y - 40);
+            line.PosX = Math.Max(0f, node.X - 40f);
+            line.PosY = Math.Max(0f, node.Y - 40f);
             _lineDataService.UpdateLine(line);
             _logService.Info("台词位置已保存");
         }
@@ -389,16 +389,16 @@ public partial class NodeGraphViewModel : ViewModelBase
         Edges.Clear();
 
         Dictionary<long, GraphNodeViewModel> nodesByUid = new();
-        double maxX = 0;
-        double maxY = 0;
+        float maxX = 0;
+        float maxY = 0;
 
         for (int i = 0; i < lines.Length; i++)
         {
             LineInfo line = lines[i];
-            double x = line.PosX != 0 || line.PosY != 0
+            float x = line.PosX != 0 || line.PosY != 0
                 ? line.PosX + 40
                 : 80 + (i % 4) * 220;
-            double y = line.PosX != 0 || line.PosY != 0
+            float y = line.PosX != 0 || line.PosY != 0
                 ? line.PosY + 40
                 : 80 + (i / 4) * 140;
 
@@ -432,8 +432,8 @@ public partial class NodeGraphViewModel : ViewModelBase
                     continue;
                 }
 
-                if (nodesByUid.TryGetValue(link.FromLine, out GraphNodeViewModel? from) &&
-                    nodesByUid.TryGetValue(link.ToLine, out GraphNodeViewModel? to))
+                if (nodesByUid.TryGetValue(link.FromLine ?? 0, out GraphNodeViewModel? from) &&
+                    nodesByUid.TryGetValue(link.ToLine ?? 0, out GraphNodeViewModel? to))
                 {
                     Edges.Add(new GraphEdgeViewModel(
                         from,

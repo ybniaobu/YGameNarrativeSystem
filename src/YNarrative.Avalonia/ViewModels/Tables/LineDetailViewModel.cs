@@ -40,7 +40,6 @@ public partial class LineDetailViewModel : ViewModelBase
     public long Uid => SelectedRow?.Uid ?? 0;
     public long? ChapterUid => SelectedRow?.ChapterUid;
     public long? SceneUid => SelectedRow?.SceneUid;
-    public string SceneId => SelectedRow?.SceneId ?? string.Empty;
 
     public ObservableCollection<StringOption> SceneOptions { get; } = new();
 
@@ -105,10 +104,10 @@ public partial class LineDetailViewModel : ViewModelBase
     public partial string Color { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial double PosX { get; set; }
+    public partial float PosX { get; set; }
 
     [ObservableProperty]
-    public partial double PosY { get; set; }
+    public partial float PosY { get; set; }
 
     [ObservableProperty]
     public partial EnumOption<Status>? StatusOption { get; set; }
@@ -174,7 +173,7 @@ public partial class LineDetailViewModel : ViewModelBase
 
             _lineDataService.UpdateLine(line);
             _lineContext.UpdateKey(line, oldId);
-            selected.Update(line, _sceneContext, _characterContext);
+            selected.Update(line);
 
             _logService.Info("已保存");
         }
@@ -196,7 +195,6 @@ public partial class LineDetailViewModel : ViewModelBase
         OnPropertyChanged(nameof(Uid));
         OnPropertyChanged(nameof(ChapterUid));
         OnPropertyChanged(nameof(SceneUid));
-        OnPropertyChanged(nameof(SceneId));
 
         LoadFromSelection();
     }
@@ -208,29 +206,13 @@ public partial class LineDetailViewModel : ViewModelBase
         RefreshCharacterOptions();
         RefreshSceneOptions(selected?.SceneUid);
 
-        if (selected is null)
-        {
-            Id = string.Empty;
-            DisplayTypeOption = null;
-            FlowTypeOption = null;
-            SelectedCharacterOption = CharacterOptions[0];
-            DefaultText = string.Empty;
-            Once = false;
-            VisibleIf = string.Empty;
-            EnabledIf = string.Empty;
-            Note = string.Empty;
-            Color = string.Empty;
-            PosX = 0;
-            PosY = 0;
-            StatusOption = null;
-            return;
-        }
+        if (selected is null) return;
 
         Id = selected.Id;
         DisplayTypeOption = DisplayTypeOptions.FirstOrDefault(option => option.Value == selected.DisplayType);
         FlowTypeOption = FlowTypeOptions.FirstOrDefault(option => option.Value == selected.FlowType);
         SelectedCharacterOption = CharacterOptions.FirstOrDefault(
-            option => option.Id == selected.CharacterId)
+            option => option.Id == _characterContext[selected.CharacterUid ?? Uid].Id)
             ?? CharacterOptions[0];
         DefaultText = selected.DefaultText;
         Once = selected.Once;
